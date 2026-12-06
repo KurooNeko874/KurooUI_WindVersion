@@ -4013,6 +4013,12 @@ return{
 Persona5={
 Name="Persona5",
 
+DefaultBackground="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/backgrounds/KurooBijiluGwPelintir.jpg",
+DefaultOpenIcon="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/icons/BijiLuGwPelintir-Photoroom.png",
+OpenButtonStrokeStart=Color3.fromHex"#E60012",
+OpenButtonStrokeEnd=Color3.fromHex"#FF2A3A",
+PowerButton=Color3.fromHex"#E60012",
+
 Accent=Color3.fromHex"#E60012",
 Dialog=Color3.fromHex"#111115",
 Outline=Color3.fromHex"#E60012",
@@ -4072,6 +4078,77 @@ DropdownTabBorder=Color3.fromHex"#E60012",
 DropdownBackground=Color3.fromHex"#0D0D11",
 
 LabelBackground=Color3.fromHex"#141419",
+LabelBackgroundTransparency=0.1,
+},
+
+DeathNote={
+Name="DeathNote",
+
+DefaultBackground="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/backgrounds/L_BG.jpg",
+DefaultOpenIcon="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/icons/L_Icon.png",
+OpenButtonStrokeStart=Color3.fromHex"#94A3B8",
+OpenButtonStrokeEnd=Color3.fromHex"#E2E8F0",
+PowerButton=Color3.fromHex"#B91C1C",
+
+Accent=Color3.fromHex"#4F7CAC",
+Dialog=Color3.fromHex"#0E1117",
+Outline=Color3.fromHex"#94A3B8",
+Text=Color3.fromHex"#F8FAFC",
+Placeholder=Color3.fromHex"#7C889B",
+Background=Color3.fromHex"#080A0F",
+Button=Color3.fromHex"#4F7CAC",
+Icon=Color3.fromHex"#E2E8F0",
+Toggle=Color3.fromHex"#4F7CAC",
+ToggleBar=Color3.fromHex"#F8FAFC",
+Slider=Color3.fromHex"#4F7CAC",
+SliderThumb=Color3.fromHex"#F8FAFC",
+SliderIcon=Color3.fromHex"#E2E8F0",
+Checkbox=Color3.fromHex"#4F7CAC",
+CheckboxIcon=Color3.fromHex"#F8FAFC",
+CheckboxBorder=Color3.fromHex"#94A3B8",
+CheckboxBorderTransparency=0.15,
+Primary=Color3.fromHex"#4F7CAC",
+
+WindowBackground=Color3.fromHex"#080A0F",
+WindowTopbarTitle=Color3.fromHex"#F8FAFC",
+WindowTopbarAuthor=Color3.fromHex"#94A3B8",
+WindowTopbarIcon=Color3.fromHex"#E2E8F0",
+WindowTopbarButtonIcon=Color3.fromHex"#E2E8F0",
+
+PanelBackground=Color3.fromHex"#0E1117",
+PanelBackgroundTransparency=0.34,
+
+TabBackground=Color3.fromHex"#12161F",
+TabBackgroundHover=Color3.fromHex"#4F7CAC",
+TabBackgroundHoverTransparency=0.76,
+TabBackgroundActive=Color3.fromHex"#4F7CAC",
+TabBackgroundActiveTransparency=0.14,
+TabText=Color3.fromHex"#F8FAFC",
+TabTextTransparency=0.28,
+TabTextTransparencyActive=0,
+TabIcon=Color3.fromHex"#E2E8F0",
+TabIconTransparency=0.32,
+TabIconTransparencyActive=0,
+TabBorder=Color3.fromHex"#CBD5E1",
+TabBorderTransparency=1,
+TabBorderTransparencyActive=0.1,
+
+ElementBackground=Color3.fromHex"#12161F",
+ElementBackgroundTransparency=0.08,
+ElementTitle=Color3.fromHex"#F8FAFC",
+ElementDesc=Color3.fromHex"#94A3B8",
+ElementIcon=Color3.fromHex"#94A3B8",
+
+SectionBoxBorder=Color3.fromHex"#94A3B8",
+SectionBoxBorderTransparency=0.45,
+SearchBarBorder=Color3.fromHex"#94A3B8",
+SearchBarBorderTransparency=0.35,
+NotificationBorder=Color3.fromHex"#94A3B8",
+NotificationBorderTransparency=0.15,
+DropdownTabBorder=Color3.fromHex"#94A3B8",
+DropdownBackground=Color3.fromHex"#0B0E14",
+
+LabelBackground=Color3.fromHex"#10141C",
 LabelBackgroundTransparency=0.1,
 },
 
@@ -5293,7 +5370,7 @@ Parent=al,
 Active=false,
 BackgroundTransparency=0.06,
 ZIndex=99,
-BackgroundColor3=Color3.fromHex"#0D0D11",
+BackgroundColor3=(ab.Theme and ab.Theme.Dialog)or Color3.fromHex"#0D0D11",
 },{
 am,
 ac("UICorner",{
@@ -5306,7 +5383,10 @@ Color=Color3.new(1,1,1),
 Transparency=0,
 },{
 ac("UIGradient",{
-Color=ColorSequence.new(Color3.fromHex"E60012",Color3.fromHex"FF2A3A")
+Color=ColorSequence.new(
+(ab.Theme and ab.Theme.OpenButtonStrokeStart)or(ab.Theme and ab.Theme.Outline)or Color3.fromHex"E60012",
+(ab.Theme and ab.Theme.OpenButtonStrokeEnd)or(ab.Theme and ab.Theme.Accent)or Color3.fromHex"FF2A3A"
+)
 })
 }),
 ac("TextButton",{
@@ -5314,7 +5394,7 @@ Name="TextButton",
 Active=true,
 BackgroundTransparency=1,
 Size=UDim2.new(1,0,1,0),
-BackgroundColor3=Color3.fromHex"#E60012",
+BackgroundColor3=(ab.Theme and ab.Theme.Accent)or Color3.fromHex"#E60012",
 Text="",
 ZIndex=100,
 },{
@@ -5433,7 +5513,10 @@ CornerRadius=aq.CornerRadius or UDim.new(1,0),
 StrokeThickness=aq.StrokeThickness or 2,
 Scale=aq.Scale or 1,
 Color=aq.Color
-or ColorSequence.new(Color3.fromHex"E60012",Color3.fromHex"FF2A3A"),
+or ColorSequence.new(
+(ab.Theme and ab.Theme.OpenButtonStrokeStart)or(ab.Theme and ab.Theme.Outline)or Color3.fromHex"E60012",
+(ab.Theme and ab.Theme.OpenButtonStrokeEnd)or(ab.Theme and ab.Theme.Accent)or Color3.fromHex"FF2A3A"
+),
 }
 
 if ar.Enabled==false then
@@ -13097,7 +13180,7 @@ IconThemed=av.IconThemed,
 IconRadius=av.IconRadius or 0,
 Folder=av.Folder,
 Resizable=av.Resizable~=false,
-Background=(av.Background==nil)and(av.WindUI and av.WindUI.DefaultBackground or nil)or(av.Background or nil),
+Background=(av.Background==nil)and((av.WindUI and av.WindUI.Theme and av.WindUI.Theme.DefaultBackground)or(av.WindUI and av.WindUI.DefaultBackground)or nil)or(av.Background or nil),
 BackgroundImageTransparency=av.BackgroundImageTransparency or 0,
 ShadowTransparency=av.ShadowTransparency or 0.6,
 User=_userCfg,
@@ -13126,7 +13209,7 @@ HidePanelBackground=av.HidePanelBackground or false,
 AutoScale=av.AutoScale~=false,
 OpenButton=av.OpenButton or{
 Title=av.Title or"KurooUI",
-Icon=av.WindUI and av.WindUI.DefaultOpenIcon or"",
+Icon=(av.WindUI and av.WindUI.Theme and av.WindUI.Theme.DefaultOpenIcon)or(av.WindUI and av.WindUI.DefaultOpenIcon)or"",
 Enabled=true,
 },
 DragFrameSize=160,
@@ -13582,7 +13665,7 @@ if not aw.IsMobile then
 local _gearBtn=d.UserIcon:FindFirstChild"SettingsGear"
 if _gearBtn then
 an.AddSignal(_gearBtn.MouseEnter,function()
-ap(_gearBtn,0.12,{BackgroundColor3=Color3.fromHex"#E60012"}):Play()
+ap(_gearBtn,0.12,{BackgroundColor3=(an.Theme and an.Theme.Accent)or Color3.fromHex"#E60012"}):Play()
 end)
 an.AddSignal(_gearBtn.MouseLeave,function()
 ap(_gearBtn,0.12,{BackgroundColor3=Color3.fromHex"#1C1C22"}):Play()
@@ -14474,7 +14557,7 @@ else
 aw:Unload(false)
 end
 end
-end,(aw.Topbar.ButtonsType=="Default"and 997 or 998),nil,Color3.fromHex"#E60012")
+end,(aw.Topbar.ButtonsType=="Default"and 997 or 998),nil,(an.Theme and an.Theme.PowerButton)or Color3.fromHex"#E60012")
 
 function aw.OnOpen(C,F)
 aw.OnOpenCallback=F
@@ -15292,7 +15375,7 @@ BackgroundTransparency=1,
 TextXAlignment="Left",
 TextSize=12,
 FontFace=Font.new(an.Font,Enum.FontWeight.Medium),
-TextColor3=Color3.fromHex"#E60012",
+ThemeTag={TextColor3="Accent"},
 ZIndex=14,
 }),
 }),
@@ -15346,7 +15429,7 @@ AutoButtonColor=false,
 ZIndex=14,
 },{
 ao("UICorner",{CornerRadius=UDim.new(0,6)}),
-ao("UIStroke",{Thickness=1.5,ApplyStrokeMode="Border",Color=Color3.fromHex"#E60012"}),
+ao("UIStroke",{Thickness=1.5,ApplyStrokeMode="Border",ThemeTag={Color="Outline"}}),
 }),
 }),
 ao("Frame",{
@@ -15391,13 +15474,13 @@ Name="ToggleBtn",
 Size=UDim2.new(0,48,0,26),
 Position=UDim2.new(1,0,0.5,0),
 AnchorPoint=Vector2.new(1,0.5),
-BackgroundColor3=aw.ShowOpenIconOnPC and Color3.fromHex"#E60012"or Color3.fromHex"#27272F",
+BackgroundColor3=aw.ShowOpenIconOnPC and((an.Theme and an.Theme.Accent)or Color3.fromHex"#E60012")or Color3.fromHex"#27272F",
 Text="",
 AutoButtonColor=false,
 ZIndex=14,
 },{
 ao("UICorner",{CornerRadius=UDim.new(1,0)}),
-ao("UIStroke",{Thickness=1.5,ApplyStrokeMode="Border",Color=Color3.fromHex"#E60012",Transparency=0.25}),
+ao("UIStroke",{Thickness=1.5,ApplyStrokeMode="Border",ThemeTag={Color="Outline"},Transparency=0.25}),
 ao("Frame",{
 Name="Knob",
 Size=UDim2.new(0,20,0,20),
@@ -15441,7 +15524,7 @@ end
 end
 _spFrame.Visible=true
 if _gearRef then
-ap(_gearRef,0.12,{BackgroundColor3=Color3.fromHex"#E60012"}):Play()
+ap(_gearRef,0.12,{BackgroundColor3=(an.Theme and an.Theme.Accent)or Color3.fromHex"#E60012"}):Play()
 end
 end
 end
@@ -15450,7 +15533,7 @@ an.AddSignal(_keyBtn.MouseButton1Click,function()
 if aw._IsBindingToggleKey then return end
 aw._IsBindingToggleKey=true
 _keyBtn.Text="..."
-_keyBtn.BackgroundColor3=Color3.fromHex"#E60012"
+_keyBtn.BackgroundColor3=(an.Theme and an.Theme.Accent)or Color3.fromHex"#E60012"
 local _conn
 _conn=af.InputBegan:Connect(function(inp,gp)
 if inp.UserInputType==Enum.UserInputType.Keyboard and inp.KeyCode~=Enum.KeyCode.Unknown then
@@ -15471,7 +15554,7 @@ _kSettings.ShowOpenIconOnPC=aw.ShowOpenIconOnPC
 SaveKurooSettings(_kSettings)
 _subLbl.Text=aw.ShowOpenIconOnPC and"Aktif â€” ikon bulat tampil saat UI disembunyikan (tersimpan)"or"Nonaktif â€” ikon bulat disembunyikan di PC (tersimpan)"
 ap(_toggleBtn,0.15,{
-BackgroundColor3=aw.ShowOpenIconOnPC and Color3.fromHex"#E60012"or Color3.fromHex"#27272F",
+BackgroundColor3=aw.ShowOpenIconOnPC and((an.Theme and an.Theme.Accent)or Color3.fromHex"#E60012")or Color3.fromHex"#27272F",
 }):Play()
 ap(_toggleBtn.Knob,0.15,{
 Position=aw.ShowOpenIconOnPC and UDim2.new(1,-3,0.5,0)or UDim2.new(0,3,0.5,0),
@@ -16061,9 +16144,8 @@ end
 
 local b=true
 
-local d=aa.Themes[aA.Theme or"Persona5"]
-
-
+local d=aa.Themes[aA.Theme or"Persona5"]or aa.Themes.Persona5
+aa.Theme=d
 as.SetTheme(d)
 
 local f=gethwid or function()

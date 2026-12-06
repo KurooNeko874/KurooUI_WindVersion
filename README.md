@@ -1,16 +1,18 @@
 # KurooUI — WindVersion (Persona 5 Edition)
 
-[![Version](https://img.shields.io/badge/version-1.1.0--p5-E60012?style=for-the-badge)](docs/CHANGELOG.md)
-[![Theme](https://img.shields.io/badge/theme-Persona%205-09090B?style=for-the-badge&labelColor=E60012)](#fitur-unggulan)
+[![Version](https://img.shields.io/badge/version-1.2.0-E60012?style=for-the-badge)](docs/CHANGELOG.md)
+[![Theme](https://img.shields.io/badge/themes-Persona%205%20%7C%20Death%20Note-09090B?style=for-the-badge&labelColor=E60012)](#fitur-unggulan)
 [![License](https://img.shields.io/badge/license-MIT-FFFFFF?style=for-the-badge&labelColor=09090B)](LICENSE)
 
-Roblox UI Library berbasis **WindUI v1.6.65** yang dirombak total dengan estetika **Persona 5 (Hitam, Merah `#E60012`, Putih)**, lengkap dengan background & ikon bulat bawaan, halaman **UI Settings** terintegrasi, **Single-Instance Auto-Cleanup Engine**, serta dukungan penuh untuk **PC & Mobile**.
+Roblox UI Library berbasis **WindUI v1.6.65** dengan 2 tema signature bawaan (**Persona 5** & **Death Note — L Edition**), lengkap dengan background & ikon bulat bawaan per tema, halaman **UI Settings** terintegrasi, **Single-Instance Auto-Cleanup Engine**, serta dukungan penuh untuk **PC & Mobile**.
 
 ---
 
 ## Fitur Unggulan
 
-- **Persona 5 Signature Theme (Default)** — Latar hitam pekat (`#09090B`), outer border merah 2px, garis aksen merah di bawah Topbar, kartu elemen hitam matte ber-trim merah, teks putih tajam, serta Slider & Toggle berwarna **Merah–Putih**.
+- **2 Tema Signature Bawaan**:
+  - **`Persona5` (Default)** — Latar hitam pekat (`#09090B`), outer border & aksen merah `#E60012`, teks putih tajam, lengkap dengan wallpaper & floating icon Persona 5.
+  - **`DeathNote` (L Edition)** — Latar gothic obsidian-slate (`#080A0F`), border silver-slate (`#94A3B8`), aksen steel blue L (`#4F7CAC`), teks putih tajam (`#F8FAFC`), otomatis memuat wallpaper `L_BG.jpg` & floating icon `L_Icon.png`.
 - **Built-in Custom Background & Smart Dark Scrim** — Background kustom aktif otomatis dengan lapisan *dark overlay* (`BackgroundOverlayTransparency = 0.55`) agar teks tetap kontras dan nyaman dibaca.
 - **Circular Floating Open Icon (50×50)** — Ikon bulat murni ber-border merah yang bisa di-drag & diklik untuk membuka UI kembali (khusus HP selalu aktif; khusus PC bisa di-hide/unhide lewat UI Settings).
 - **Default Sidebar Profile Card + UI Settings Page (PC)** — Avatar (ring merah), DisplayName di atas, `@username` di bawah, dan tombol **`⚙`** di kanan (otomatis tersembunyi di HP) yang membuka halaman **UI SETTINGS** langsung di panel kanan:
@@ -36,7 +38,7 @@ local Window = KurooUI:CreateWindow({
     Author = "by Kuroo",
     Folder = "KurooUI",
     Size = UDim2.fromOffset(580, 460),
-    -- Theme = "Persona5",             -- Default otomatis Persona5
+    -- Theme = "Persona5",             -- Pilihan tema bawaan: "Persona5" (default) atau "DeathNote"
     -- Background = false,             -- Set false jika ingin mematikan wallpaper bawaan
     -- BackgroundOverlayTransparency = 0.55,
 })
@@ -105,9 +107,13 @@ end)
 
 ## Kustomisasi Background & Floating Icon
 
-Secara default, `KurooUI` sudah menggunakan aset bawaan dari repository ini:
-- **Background**: `assets/backgrounds/KurooBijiluGwPelintir.jpg`
-- **Floating Open Icon**: `assets/icons/BijiLuGwPelintir-Photoroom.png`
+Secara default, `KurooUI` sudah menggunakan aset bawaan sesuai tema yang dipilih:
+- **Tema `Persona5`**:
+  - Background: `assets/backgrounds/KurooBijiluGwPelintir.jpg`
+  - Floating Open Icon: `assets/icons/BijiLuGwPelintir-Photoroom.png`
+- **Tema `DeathNote`**:
+  - Background: `assets/backgrounds/L_BG.jpg`
+  - Floating Open Icon: `assets/icons/L_Icon.png`
 
 Untuk mengganti atau mematikan di script tertentu:
 ```lua

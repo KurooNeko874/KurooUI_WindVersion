@@ -26,3 +26,11 @@
   - Tombol kanan (`x`) → **Hide UI** (tidak destroy) + notifikasi singkat 2,5 detik.
 - **Single-Instance Auto-Cleanup Engine**: Re-execute 2x otomatis mematikan semua Toggle aktif, memutus `Window:AddConnection(...)`, menjalankan `Window:OnUnload(...)`, dan menghapus UI lama tanpa menumpuk.
 - **Default Open Icon Slot**: Menambahkan `KurooUI.DefaultOpenIcon` sebagai slot siap pakai untuk URL icon HP.
+
+## [v1.2.0] - Death Note Theme (L Edition) & Dynamic Theme Assets
+- **Tema Baru: `DeathNote`** — Estetika gothic Death Note (L Edition) dengan latar obsidian-slate (`#080A0F`), border metallic silver-slate (`#94A3B8`), aksen cold steel blue (`#4F7CAC`), dan teks putih tajam (`#F8FAFC`).
+- **Per-Theme Default Background & Floating Icon**:
+  - Memilih `Theme = "DeathNote"` otomatis menggunakan `assets/backgrounds/L_BG.jpg` dan `assets/icons/L_Icon.png`.
+  - Memilih `Theme = "Persona5"` (default) tetap menggunakan `KurooBijiluGwPelintir.jpg` dan `BijiLuGwPelintir-Photoroom.png`.
+- **Theme-Aware UI Controls**: Ring Floating Open Icon, hover tombol Settings Gear, halaman UI Settings, dan tombol Power Topbar kini mengikuti warna tema aktif secara dinamis (tidak lagi hardcoded merah).
+- **Contoh Baru**: Menambahkan [`examples/demo_deathnote.lua`](../examples/demo_deathnote.lua).
