@@ -5407,15 +5407,94 @@ _fallbackK,
 
 ag.Button=an
 
+function ag.UpdateTheme(ao,theme)
+if not theme or not ag.Button then return end
+ag.Button.BackgroundColor3=theme.Dialog or Color3.fromHex"#0D0D11"
+local _st=ag.Button:FindFirstChildOfClass"UIStroke"
+if _st then
+local _gr=_st:FindFirstChildOfClass"UIGradient"
+if _gr then
+_gr.Color=ColorSequence.new(
+theme.OpenButtonStrokeStart or theme.Outline or Color3.fromHex"E60012",
+theme.OpenButtonStrokeEnd or theme.Accent or Color3.fromHex"FF2A3A"
+)
+end
+end
+if ag.Button:FindFirstChild"TextButton"then
+ag.Button.TextButton.BackgroundColor3=theme.Accent or Color3.fromHex"#E60012"
+end
+end
+
 function ag.SetIcon(ao,ap)
 if ah then
 ah:Destroy()
 ah=nil
 end
 if ap and ap~=""then
+if typeof(ap)=="string"and string.match(ap,"^https?://.+")and not string.find(ap,"roblox.com")then
+local _fld=af.Folder or"Temp"
+local _ext=".png"
+local _clean=ap:match"^([^?#]+)"or ap
+local _mExt=_clean:match"%.(%w+)$"
+if _mExt then
+_mExt=_mExt:lower()
+if _mExt=="jpg"or _mExt=="jpeg"or _mExt=="png"or _mExt=="webp"then
+_ext=".".._mExt
+end
+end
+local _dir="WindUI/".._fld.."/assets"
+if makefolder and isfolder then
+if not isfolder"WindUI"then pcall(makefolder,"WindUI")end
+if not isfolder("WindUI/".._fld)then pcall(makefolder,"WindUI/".._fld)end
+if not isfolder(_dir)then pcall(makefolder,_dir)end
+end
+local _path=_dir.."/.OpenButton-"..ab.SanitizeFilename(ap).._ext
+local _imgFrame=ac("Frame",{
+Size=UDim2.new(1,0,1,0),
+Position=UDim2.new(0.5,0,0.5,0),
+AnchorPoint=Vector2.new(0.5,0.5),
+BackgroundTransparency=1,
+ZIndex=101,
+Parent=ag.Button.TextButton,
+},{
+ac("ImageLabel",{
+Name="ImageLabel",
+Size=UDim2.new(1,0,1,0),
+BackgroundTransparency=1,
+ScaleType="Crop",
+ZIndex=101,
+},{
+ac("UICorner",{CornerRadius=UDim.new(1,0)}),
+}),
+})
+ah=_imgFrame
+_fallbackK.Visible=false
+local function _loadHttpIcon()
+if isfile and not isfile(_path)and writefile then
+pcall(function()
+local _body=game.HttpGet and game:HttpGet(ap)
+or(ab.Request and ab.Request{Url=ap,Method="GET",Headers={["User-Agent"]="Roblox/Exploit"}}.Body)
+if _body and #_body>0 then
+writefile(_path,_body)
+end
+end)
+end
+if getcustomasset and isfile and isfile(_path)then
+local _ok,_asset=pcall(getcustomasset,_path)
+if _ok and _asset and _imgFrame and _imgFrame.Parent and _imgFrame:FindFirstChild"ImageLabel"then
+_imgFrame.ImageLabel.Image=_asset
+end
+end
+end
+if af._SyncIconLoad then
+_loadHttpIcon()
+else
+task.spawn(_loadHttpIcon)
+end
+else
 ah=ab.Image(
 ap,
-af.Title,
+ap,
 999,
 af.Folder,
 "OpenButton",
@@ -5433,6 +5512,7 @@ _ic.Parent=ah.ImageLabel
 end
 ah.Parent=ag.Button.TextButton
 _fallbackK.Visible=false
+end
 else
 _fallbackK.Visible=true
 end
@@ -14449,7 +14529,205 @@ end
 end
 
 function aw.SetBackgroundImage(A,B)
-aw.UIElements.Main.Background.ImageLabel.Image=B
+if not B or B==""then return end
+local _imgObj=(i and i:IsA"ImageLabel"and i)or(aw.UIElements.Main and aw.UIElements.Main:FindFirstChild"Background"and aw.UIElements.Main.Background:FindFirstChildOfClass"ImageLabel")
+if not _imgObj then return end
+if typeof(B)=="string"and string.match(B,"^https?://.+")then
+local _fld=aw.Folder or"Temp"
+local _dir=_fld.."/assets"
+if makefolder and isfolder then
+if not isfolder(_fld)then pcall(makefolder,_fld)end
+if not isfolder(_dir)then pcall(makefolder,_dir)end
+end
+local _path=_dir.."/."..an.SanitizeFilename(B)..GetImageExtension(B)
+if isfile and not isfile(_path)and writefile then
+pcall(function()
+local _body=game.HttpGet and game:HttpGet(B)
+or(an.Request and an.Request{Url=B,Method="GET",Headers={["User-Agent"]="Roblox/Exploit"}}.Body)
+if _body and #_body>0 then
+writefile(_path,_body)
+end
+end)
+end
+if getcustomasset and isfile and isfile(_path)then
+local _ok,_asset=pcall(getcustomasset,_path)
+if _ok and _asset then
+_imgObj.Image=_asset
+_imgObj.ImageTransparency=aw.BackgroundImageTransparency or 0
+aw.Background=B
+return
+end
+end
+end
+_imgObj.Image=B
+_imgObj.ImageTransparency=aw.BackgroundImageTransparency or 0
+aw.Background=B
+end
+
+aw._ThemeSwitchId=0
+function aw._SwitchThemeWithLoader(A,newTheme,onDone)
+if not newTheme or aw.Destroyed then return end
+aw._ThemeSwitchId=(aw._ThemeSwitchId or 0)+1
+local _myId=aw._ThemeSwitchId
+local _mainFrame=aw.UIElements.Main
+if not _mainFrame then
+an.SetTheme(newTheme)
+if onDone then onDone()end
+return
+end
+
+local _oldOverlay=_mainFrame:FindFirstChild"ThemeSwitchOverlay"
+if _oldOverlay then _oldOverlay:Destroy()end
+
+local _accentCol=newTheme.Accent or Color3.fromHex"#E60012"
+local _bgCol=newTheme.WindowBackground or Color3.fromHex"#09090B"
+local _txtCol=newTheme.Text or Color3.fromHex"#FFFFFF"
+
+local _overlay=ao("Frame",{
+Name="ThemeSwitchOverlay",
+Size=UDim2.new(1,0,1,0),
+Position=UDim2.new(0,0,0,0),
+BackgroundColor3=_bgCol,
+BackgroundTransparency=1,
+BorderSizePixel=0,
+Active=true,
+ZIndex=999,
+Parent=_mainFrame,
+},{
+ao("UICorner",{CornerRadius=UDim.new(0,aw.UICorner)}),
+})
+
+local _centerBox=ao("Frame",{
+Name="CenterBox",
+Size=UDim2.new(0,220,0,104),
+Position=UDim2.new(0.5,0,0.5,0),
+AnchorPoint=Vector2.new(0.5,0.5),
+BackgroundTransparency=1,
+ZIndex=1000,
+Parent=_overlay,
+},{
+ao("UIListLayout",{
+FillDirection="Vertical",
+HorizontalAlignment="Center",
+VerticalAlignment="Center",
+Padding=UDim.new(0,10),
+}),
+})
+
+local _spinnerHolder=ao("Frame",{
+Name="SpinnerHolder",
+Size=UDim2.new(0,40,0,40),
+BackgroundTransparency=1,
+LayoutOrder=1,
+ZIndex=1001,
+Parent=_centerBox,
+})
+
+local _spinIcon=an.Image("loader-2","loader-2",0,aw.Folder,"ThemeSpinner",true,true,"Accent")
+_spinIcon.Size=UDim2.new(1,0,1,0)
+_spinIcon.Position=UDim2.new(0.5,0,0.5,0)
+_spinIcon.AnchorPoint=Vector2.new(0.5,0.5)
+_spinIcon.ZIndex=1002
+_spinIcon.Parent=_spinnerHolder
+if _spinIcon:FindFirstChildOfClass"ImageLabel"then
+_spinIcon:FindFirstChildOfClass"ImageLabel".ImageColor3=_accentCol
+elseif _spinIcon:IsA"ImageLabel"then
+_spinIcon.ImageColor3=_accentCol
+end
+
+local _titleLbl=ao("TextLabel",{
+Text="Mengganti Tema...",
+Size=UDim2.new(1,0,0,20),
+BackgroundTransparency=1,
+FontFace=Font.new(an.Font,Enum.FontWeight.Bold),
+TextSize=15,
+TextColor3=_txtCol,
+TextTransparency=1,
+LayoutOrder=2,
+ZIndex=1001,
+Parent=_centerBox,
+})
+
+local _subLblTheme=ao("TextLabel",{
+Text=tostring(newTheme.Name or""),
+Size=UDim2.new(1,0,0,16),
+BackgroundTransparency=1,
+FontFace=Font.new(an.Font,Enum.FontWeight.SemiBold),
+TextSize=12,
+TextColor3=_accentCol,
+TextTransparency=1,
+LayoutOrder=3,
+ZIndex=1001,
+Parent=_centerBox,
+})
+
+ap(_overlay,0.16,{BackgroundTransparency=0.12}):Play()
+ap(_titleLbl,0.16,{TextTransparency=0}):Play()
+ap(_subLblTheme,0.16,{TextTransparency=0}):Play()
+
+local _rs=game:GetService"RunService"
+local _spinConn
+_spinConn=_rs.RenderStepped:Connect(function(dt)
+if not _spinnerHolder or not _spinnerHolder.Parent then
+if _spinConn then _spinConn:Disconnect()end
+return
+end
+_spinnerHolder.Rotation=(_spinnerHolder.Rotation+(dt*360))%360
+end)
+
+task.spawn(function()
+local _t0=os.clock()
+
+an.SetTheme(newTheme)
+
+if newTheme.DefaultBackground and aw.Background~=false then
+pcall(function()
+aw:SetBackgroundImage(newTheme.DefaultBackground)
+end)
+end
+
+if aw.OpenButtonMain then
+pcall(function()
+aw._SyncIconLoad=true
+if newTheme.DefaultOpenIcon and newTheme.DefaultOpenIcon~=""then
+aw.OpenButtonMain:SetIcon(newTheme.DefaultOpenIcon)
+end
+if aw.OpenButtonMain.UpdateTheme then
+aw.OpenButtonMain:UpdateTheme(newTheme)
+end
+aw._SyncIconLoad=false
+end)
+end
+
+if aw._RefreshSettingsColors then
+pcall(aw._RefreshSettingsColors,newTheme)
+end
+
+local _elapsed=os.clock()-_t0
+if _elapsed<0.55 then
+task.wait(0.55-_elapsed)
+end
+
+if _myId~=aw._ThemeSwitchId then
+if _spinConn then _spinConn:Disconnect()end
+return
+end
+
+ap(_overlay,0.22,{BackgroundTransparency=1}):Play()
+ap(_titleLbl,0.18,{TextTransparency=1}):Play()
+ap(_subLblTheme,0.18,{TextTransparency=1}):Play()
+if _spinIcon:FindFirstChildOfClass"ImageLabel"then
+ap(_spinIcon:FindFirstChildOfClass"ImageLabel",0.18,{ImageTransparency=1}):Play()
+elseif _spinIcon:IsA"ImageLabel"then
+ap(_spinIcon,0.18,{ImageTransparency=1}):Play()
+end
+
+task.wait(0.24)
+if _spinConn then _spinConn:Disconnect()end
+if _overlay and _overlay.Parent then _overlay:Destroy()end
+
+if onDone then onDone()end
+end)
 end
 function aw.SetBackgroundImageTransparency(A,B)
 if i and i:IsA"ImageLabel"then
@@ -15564,6 +15842,17 @@ if aw.OpenButtonMain then
 aw.OpenButtonMain:Visible(aw.Closed and aw.ShowOpenIconOnPC)
 end
 end)
+
+function aw._RefreshSettingsColors(theme)
+if not theme then return end
+local _acc=theme.Accent or Color3.fromHex"#E60012"
+if _toggleBtn and _toggleBtn.Parent then
+_toggleBtn.BackgroundColor3=aw.ShowOpenIconOnPC and _acc or Color3.fromHex"#27272F"
+end
+if _spOpen and _gearRef and _gearRef.Parent then
+_gearRef.BackgroundColor3=_acc
+end
+end
 end
 
 function aw.Tag(L,M)
@@ -16001,10 +16290,17 @@ end
 function aa.SetTheme(az,aA)
 if aa.Themes[aA]then
 aa.Theme=aa.Themes[aA]
-as.SetTheme(aa.Themes[aA])
-
+if aa.Window and not aa.Window.Destroyed and aa.Window._SwitchThemeWithLoader then
+aa.Window:_SwitchThemeWithLoader(aa.Themes[aA],function()
 if aa.OnThemeChangeFunction then
 aa.OnThemeChangeFunction(aA)
+end
+end)
+else
+as.SetTheme(aa.Themes[aA])
+if aa.OnThemeChangeFunction then
+aa.OnThemeChangeFunction(aA)
+end
 end
 
 return aa.Themes[aA]

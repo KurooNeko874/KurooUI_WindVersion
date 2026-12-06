@@ -34,3 +34,8 @@
   - Memilih `Theme = "Persona5"` (default) tetap menggunakan `KurooBijiluGwPelintir.jpg` dan `BijiLuGwPelintir-Photoroom.png`.
 - **Theme-Aware UI Controls**: Ring Floating Open Icon, hover tombol Settings Gear, halaman UI Settings, dan tombol Power Topbar kini mengikuti warna tema aktif secara dinamis (tidak lagi hardcoded merah).
 - **Contoh Baru**: Menambahkan [`examples/demo_deathnote.lua`](../examples/demo_deathnote.lua).
+
+## [v1.2.1] - Live Theme Switching Loader & Auto BG/Icon Swap
+- **Live Theme Loading Overlay**: Memanggil `KurooUI:SetTheme("DeathNote")` atau `KurooUI:SetTheme("Persona5")` saat Window sudah terbuka kini menampilkan overlay loading dengan **ikon spinner berputar** sembari mengganti tema secara penuh.
+- **Auto-Swap Background & Floating Open Icon (HP & PC)**: Pergantian tema secara live kini otomatis mengganti wallpaper Window (`L_BG.jpg` ↔ `KurooBijiluGwPelintir.jpg`), Floating Open Icon (`L_Icon.png` ↔ `BijiLuGwPelintir-Photoroom.png`), serta warna border ring Floating Icon.
+- **Perbaikan Cache Floating Icon**: File cache icon kini unik per URL sehingga pergantian icon antar tema tidak tertimpa cache tema sebelumnya.
