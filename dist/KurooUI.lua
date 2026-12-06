@@ -14580,16 +14580,19 @@ local _oldOverlay=_mainFrame:FindFirstChild"ThemeSwitchOverlay"
 if _oldOverlay then _oldOverlay:Destroy()end
 
 local _accentCol=newTheme.Accent or Color3.fromHex"#E60012"
-local _bgCol=newTheme.WindowBackground or Color3.fromHex"#09090B"
+local _strokeStart=newTheme.OpenButtonStrokeStart or newTheme.Outline or _accentCol
+local _strokeEnd=newTheme.OpenButtonStrokeEnd or _accentCol
 local _txtCol=newTheme.Text or Color3.fromHex"#FFFFFF"
+local _matrixCol=(newTheme.Name=="DeathNote")and Color3.fromHex"#6EA8DC"or _accentCol
 
 local _overlay=ao("Frame",{
 Name="ThemeSwitchOverlay",
 Size=UDim2.new(1,0,1,0),
 Position=UDim2.new(0,0,0,0),
-BackgroundColor3=_bgCol,
+BackgroundColor3=Color3.fromHex"#030305",
 BackgroundTransparency=1,
 BorderSizePixel=0,
+ClipsDescendants=true,
 Active=true,
 ZIndex=999,
 Parent=_mainFrame,
@@ -14597,13 +14600,66 @@ Parent=_mainFrame,
 ao("UICorner",{CornerRadius=UDim.new(0,aw.UICorner)}),
 })
 
+local _matrixLayer=ao("Frame",{
+Name="CMatrixLayer",
+Size=UDim2.new(1,0,1,0),
+BackgroundTransparency=1,
+ClipsDescendants=true,
+ZIndex=1000,
+Parent=_overlay,
+})
+
+local _chars={"0","1","2","3","4","5","6","7","8","9","A","B","C","D","E","F","L","K","R","X","#","$","@","&","*","+","=","?"}
+local _nChars=#_chars
+local function _makeStreamText(len)
+local t=table.create(len)
+for k=1,len do
+t[k]=_chars[math.random(1,_nChars)]
+end
+return table.concat(t,"\n")
+end
+
+local _cols=20
+local _streams={}
+local _winH=math.max(_mainFrame.AbsoluteSize.Y,360)
+for c=1,_cols do
+local _len=math.random(7,13)
+local _streamH=_len*14
+local _baseTrans=0.22+(math.random()*0.42)
+local _lbl=ao("TextLabel",{
+Name="Col"..c,
+Size=UDim2.new(1/_cols,0,0,_streamH),
+Position=UDim2.new((c-1)/_cols,0,0,math.random(-_streamH,_winH)),
+BackgroundTransparency=1,
+Font=Enum.Font.Code,
+TextSize=13,
+TextColor3=_matrixCol,
+TextTransparency=1,
+TextXAlignment="Center",
+TextYAlignment="Top",
+LineHeight=1.05,
+Text=_makeStreamText(_len),
+ZIndex=1000,
+Parent=_matrixLayer,
+})
+_streams[c]={
+lbl=_lbl,
+y=_lbl.Position.Y.Offset,
+len=_len,
+h=_streamH,
+speed=math.random(140,290),
+baseTrans=_baseTrans,
+timer=math.random()*0.08,
+}
+end
+
 local _centerBox=ao("Frame",{
 Name="CenterBox",
-Size=UDim2.new(0,220,0,104),
+Size=UDim2.new(0,220,0,152),
 Position=UDim2.new(0.5,0,0.5,0),
 AnchorPoint=Vector2.new(0.5,0.5),
 BackgroundTransparency=1,
-ZIndex=1000,
+ZIndex=1005,
 Parent=_overlay,
 },{
 ao("UIListLayout",{
@@ -14614,69 +14670,160 @@ Padding=UDim.new(0,10),
 }),
 })
 
-local _spinnerHolder=ao("Frame",{
-Name="SpinnerHolder",
-Size=UDim2.new(0,40,0,40),
+local _iconScale=ao("UIScale",{Scale=0.8})
+local _iconStroke=ao("UIStroke",{
+Thickness=2.5,
+ApplyStrokeMode="Border",
+Color=Color3.new(1,1,1),
+Transparency=1,
+},{
+ao("UIGradient",{
+Color=ColorSequence.new(_strokeStart,_strokeEnd),
+}),
+})
+local _iconImg=ao("ImageLabel",{
+Name="ThemeIconImage",
+Size=UDim2.new(1,0,1,0),
+BackgroundTransparency=1,
+ScaleType="Crop",
+Image="",
+ImageTransparency=1,
+ZIndex=1007,
+},{
+ao("UICorner",{CornerRadius=UDim.new(1,0)}),
+})
+local _iconFallback=ao("TextLabel",{
+Name="FallbackLetter",
+Size=UDim2.new(1,0,1,0),
+BackgroundTransparency=1,
+Text=(newTheme.Name=="DeathNote")and"L"or"K",
+FontFace=Font.new(an.Font,Enum.FontWeight.Bold),
+TextSize=34,
+TextColor3=_txtCol,
+TextTransparency=1,
+ZIndex=1007,
+})
+local _iconCircle=ao("Frame",{
+Name="ThemeIconCircle",
+Size=UDim2.new(0,90,0,90),
+BackgroundColor3=newTheme.Dialog or Color3.fromHex"#0B0B0F",
 BackgroundTransparency=1,
 LayoutOrder=1,
-ZIndex=1001,
+ZIndex=1006,
 Parent=_centerBox,
+},{
+_iconScale,
+ao("UICorner",{CornerRadius=UDim.new(1,0)}),
+_iconStroke,
+_iconImg,
+_iconFallback,
 })
 
-local _spinIcon=an.Image("loader-2","loader-2",0,aw.Folder,"ThemeSpinner",true,true,"Accent")
-_spinIcon.Size=UDim2.new(1,0,1,0)
-_spinIcon.Position=UDim2.new(0.5,0,0.5,0)
-_spinIcon.AnchorPoint=Vector2.new(0.5,0.5)
-_spinIcon.ZIndex=1002
-_spinIcon.Parent=_spinnerHolder
-if _spinIcon:FindFirstChildOfClass"ImageLabel"then
-_spinIcon:FindFirstChildOfClass"ImageLabel".ImageColor3=_accentCol
-elseif _spinIcon:IsA"ImageLabel"then
-_spinIcon.ImageColor3=_accentCol
-end
-
 local _titleLbl=ao("TextLabel",{
-Text="Mengganti Tema...",
-Size=UDim2.new(1,0,0,20),
+Text=tostring(newTheme.Name or"Theme"),
+Size=UDim2.new(1,0,0,22),
 BackgroundTransparency=1,
 FontFace=Font.new(an.Font,Enum.FontWeight.Bold),
-TextSize=15,
+TextSize=16,
 TextColor3=_txtCol,
 TextTransparency=1,
 LayoutOrder=2,
-ZIndex=1001,
+ZIndex=1006,
 Parent=_centerBox,
 })
 
 local _subLblTheme=ao("TextLabel",{
-Text=tostring(newTheme.Name or""),
+Text="Switching Theme...",
 Size=UDim2.new(1,0,0,16),
 BackgroundTransparency=1,
-FontFace=Font.new(an.Font,Enum.FontWeight.SemiBold),
+FontFace=Font.new(an.Font,Enum.FontWeight.Medium),
 TextSize=12,
-TextColor3=_accentCol,
+TextColor3=_matrixCol,
 TextTransparency=1,
 LayoutOrder=3,
-ZIndex=1001,
+ZIndex=1006,
 Parent=_centerBox,
 })
 
-ap(_overlay,0.16,{BackgroundTransparency=0.12}):Play()
-ap(_titleLbl,0.16,{TextTransparency=0}):Play()
-ap(_subLblTheme,0.16,{TextTransparency=0}):Play()
+ap(_overlay,0.22,{BackgroundTransparency=0.02}):Play()
+for _,st in ipairs(_streams)do
+ap(st.lbl,0.28,{TextTransparency=st.baseTrans}):Play()
+end
 
 local _rs=game:GetService"RunService"
 local _spinConn
 _spinConn=_rs.RenderStepped:Connect(function(dt)
-if not _spinnerHolder or not _spinnerHolder.Parent then
+if not _overlay or not _overlay.Parent then
 if _spinConn then _spinConn:Disconnect()end
 return
 end
-_spinnerHolder.Rotation=(_spinnerHolder.Rotation+(dt*360))%360
+local _curH=math.max(_mainFrame.AbsoluteSize.Y,360)
+for _,st in ipairs(_streams)do
+st.y=st.y+(st.speed*dt)
+if st.y>_curH+10 then
+st.y=-st.h-math.random(10,70)
+st.speed=math.random(140,290)
+end
+st.lbl.Position=UDim2.new(st.lbl.Position.X.Scale,0,0,st.y)
+st.timer=st.timer+dt
+if st.timer>=0.08 then
+st.timer=0
+st.lbl.Text=_makeStreamText(st.len)
+end
+end
 end)
 
+local function _resolveThemeIconAsset(url)
+if not url or url==""then return nil end
+if typeof(url)=="string"and string.match(url,"^https?://.+")and not string.find(url,"roblox.com")then
+local _fld=aw.Folder or"Temp"
+local _ext=GetImageExtension(url)
+local _dir="WindUI/".._fld.."/assets"
+if makefolder and isfolder then
+if not isfolder"WindUI"then pcall(makefolder,"WindUI")end
+if not isfolder("WindUI/".._fld)then pcall(makefolder,"WindUI/".._fld)end
+if not isfolder(_dir)then pcall(makefolder,_dir)end
+end
+local _path=_dir.."/.OpenButton-"..an.SanitizeFilename(url).._ext
+if isfile and not isfile(_path)and writefile then
+pcall(function()
+local _body=game.HttpGet and game:HttpGet(url)
+or(an.Request and an.Request{Url=url,Method="GET",Headers={["User-Agent"]="Roblox/Exploit"}}.Body)
+if _body and #_body>0 then
+writefile(_path,_body)
+end
+end)
+end
+if getcustomasset and isfile and isfile(_path)then
+local _ok,_asset=pcall(getcustomasset,_path)
+if _ok and _asset then
+return _asset
+end
+end
+return nil
+end
+return url
+end
+
 task.spawn(function()
-local _t0=os.clock()
+local _iconAsset=_resolveThemeIconAsset(newTheme.DefaultOpenIcon)
+if _myId~=aw._ThemeSwitchId then
+if _spinConn then _spinConn:Disconnect()end
+return
+end
+
+local _tIconIn=os.clock()
+ap(_iconCircle,0.32,{BackgroundTransparency=0.05},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
+ap(_iconScale,0.38,{Scale=1},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
+ap(_iconStroke,0.35,{Transparency=0},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
+if _iconAsset and _iconAsset~=""then
+_iconImg.Image=_iconAsset
+ap(_iconImg,0.38,{ImageTransparency=0},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
+else
+ap(_iconFallback,0.38,{TextTransparency=0},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
+end
+ap(_titleLbl,0.35,{TextTransparency=0},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
+ap(_subLblTheme,0.35,{TextTransparency=0.1},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 
 an.SetTheme(newTheme)
 
@@ -14703,9 +14850,9 @@ if aw._RefreshSettingsColors then
 pcall(aw._RefreshSettingsColors,newTheme)
 end
 
-local _elapsed=os.clock()-_t0
-if _elapsed<0.55 then
-task.wait(0.55-_elapsed)
+local _elapsed=os.clock()-_tIconIn
+if _elapsed<1.15 then
+task.wait(1.15-_elapsed)
 end
 
 if _myId~=aw._ThemeSwitchId then
@@ -14713,16 +14860,19 @@ if _spinConn then _spinConn:Disconnect()end
 return
 end
 
-ap(_overlay,0.22,{BackgroundTransparency=1}):Play()
-ap(_titleLbl,0.18,{TextTransparency=1}):Play()
-ap(_subLblTheme,0.18,{TextTransparency=1}):Play()
-if _spinIcon:FindFirstChildOfClass"ImageLabel"then
-ap(_spinIcon:FindFirstChildOfClass"ImageLabel",0.18,{ImageTransparency=1}):Play()
-elseif _spinIcon:IsA"ImageLabel"then
-ap(_spinIcon,0.18,{ImageTransparency=1}):Play()
+ap(_iconCircle,0.32,{BackgroundTransparency=1},Enum.EasingStyle.Quint,Enum.EasingDirection.In):Play()
+ap(_iconScale,0.32,{Scale=1.08},Enum.EasingStyle.Quint,Enum.EasingDirection.In):Play()
+ap(_iconStroke,0.3,{Transparency=1}):Play()
+ap(_iconImg,0.32,{ImageTransparency=1}):Play()
+ap(_iconFallback,0.32,{TextTransparency=1}):Play()
+ap(_titleLbl,0.28,{TextTransparency=1}):Play()
+ap(_subLblTheme,0.28,{TextTransparency=1}):Play()
+for _,st in ipairs(_streams)do
+ap(st.lbl,0.3,{TextTransparency=1}):Play()
 end
+ap(_overlay,0.35,{BackgroundTransparency=1}):Play()
 
-task.wait(0.24)
+task.wait(0.38)
 if _spinConn then _spinConn:Disconnect()end
 if _overlay and _overlay.Parent then _overlay:Destroy()end
 

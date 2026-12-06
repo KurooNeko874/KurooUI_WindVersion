@@ -39,3 +39,7 @@
 - **Live Theme Loading Overlay**: Memanggil `KurooUI:SetTheme("DeathNote")` atau `KurooUI:SetTheme("Persona5")` saat Window sudah terbuka kini menampilkan overlay loading dengan **ikon spinner berputar** sembari mengganti tema secara penuh.
 - **Auto-Swap Background & Floating Open Icon (HP & PC)**: Pergantian tema secara live kini otomatis mengganti wallpaper Window (`L_BG.jpg` ↔ `KurooBijiluGwPelintir.jpg`), Floating Open Icon (`L_Icon.png` ↔ `BijiLuGwPelintir-Photoroom.png`), serta warna border ring Floating Icon.
 - **Perbaikan Cache Floating Icon**: File cache icon kini unik per URL sehingga pergantian icon antar tema tidak tertimpa cache tema sebelumnya.
+
+## [v1.2.2] - CMatrix Theme Transition & Theme Icon Fade-In/Fade-Out
+- **CMatrix Falling Animation**: Saat mengganti tema via `KurooUI:SetTheme(...)`, seluruh isi Window digelapkan hingga hitam pekat (`#030305`) dengan animasi hujan karakter **CMatrix** berwarna sesuai aksen tema tujuan (`#E60012` untuk `Persona5`, `#6EA8DC` untuk `DeathNote`).
+- **Center Theme Icon Fade-In / Fade-Out**: Menampilkan ikon bulat tema tujuan (`L_Icon.png` / `BijiLuGwPelintir-Photoroom.png`) di tengah layar lengkap dengan ring gradient, animasi **fade-in + scale-in** saat pergantian berlangsung, dan **fade-out** halus saat pergantian selesai.
