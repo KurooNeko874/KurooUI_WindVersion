@@ -4015,7 +4015,7 @@ Name="Persona5",
 
 DefaultBackground="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/backgrounds/KurooBijiluGwPelintir.jpg",
 DefaultOpenIcon="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/icons/BijiLuGwPelintir-Photoroom.png",
-DefaultLoadingSound="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/sounds/kuroo_liminal_loading.mp3",
+DefaultLoadingSound="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/sounds/godzilla_minus_one_32s.mp3",
 OpenButtonStrokeStart=Color3.fromHex"#E60012",
 OpenButtonStrokeEnd=Color3.fromHex"#FF2A3A",
 PowerButton=Color3.fromHex"#E60012",
@@ -15456,71 +15456,93 @@ end
 end)
 
 function aw._RunStartupLoadingScreen(self,cfg,onComplete)
-local _aborted=false
-local _finished=false
-local _stepConn=nil
-local _vpConn=nil
-local _sound=nil
-local _gui=nil
+local _st={
+aborted=false,
+finished=false,
+stepConn=nil,
+vpConn=nil,
+sound=nil,
+gui=nil,
+soundFading=false,
+lastProg=0,
+lastPct=-1,
+lastStageIdx=1,
+quake=0,
+flash=0,
+}
 
 local function _cleanupAll()
-_aborted=true
-if _stepConn then
-pcall(function()_stepConn:Disconnect()end)
-_stepConn=nil
+_st.aborted=true
+if _st.stepConn then
+pcall(function()_st.stepConn:Disconnect()end)
+_st.stepConn=nil
 end
-if _vpConn then
-pcall(function()_vpConn:Disconnect()end)
-_vpConn=nil
+if _st.vpConn then
+pcall(function()_st.vpConn:Disconnect()end)
+_st.vpConn=nil
 end
-if _sound then
+if _st.sound then
 pcall(function()
-_sound:Stop()
-_sound:Destroy()
+_st.sound:Stop()
+_st.sound:Destroy()
 end)
-_sound=nil
+_st.sound=nil
 end
-if _gui then
-pcall(function()_gui:Destroy()end)
-_gui=nil
+if _st.gui then
+pcall(function()_st.gui:Destroy()end)
+_st.gui=nil
 end
 end
 aw._LoadingCleanup=_cleanupAll
 
 local _cfg=(type(cfg)=="table")and cfg or{}
-local _duration=math.max(1,tonumber(_cfg.Duration)or 30)
+local _duration=math.max(1,tonumber(_cfg.Duration)or 32)
 local _titleText=tostring(_cfg.Title or"KUROO")
 local _theme=(av.WindUI and av.WindUI.Theme)or{}
 local _themeName=tostring(_theme.Name or"Persona5")
-local _subtitleText=tostring(_cfg.Subtitle or((_themeName=="DeathNote")and"L EDITION  •  LIMINAL INTERFACE"or"LIMINAL INTERFACE  •  EXECUTOR EDITION"))
-local _versionText=tostring(_cfg.VersionText or"v1.3.0  •  KurooUI")
-local _volume=math.clamp(tonumber(_cfg.Volume)or 0.72,0,2)
+local _subtitleText=tostring(_cfg.Subtitle or((_themeName=="DeathNote")and"M I N U S   O N E   •   L   E D I T I O N"or"M I N U S   O N E   •   K U R O O   I N T E R F A C E"))
+local _versionText=tostring(_cfg.VersionText or"v1.3.1  •  KUROO  -1.0")
+local _volume=math.clamp(tonumber(_cfg.Volume)or 0.80,0,2)
 local _snowCount=math.clamp(math.floor(tonumber(_cfg.SnowCount)or(aw.IsMobile and 56 or 84)),16,140)
+local _smokeBackCount=aw.IsMobile and 12 or 18
+local _smokeFrontCount=aw.IsMobile and 5 or 8
 
 local _accentCol
 if typeof(_cfg.AccentColor)=="Color3"then
 _accentCol=_cfg.AccentColor
 elseif typeof(_cfg.AccentColor)=="string"then
 local _okC,_c=pcall(Color3.fromHex,_cfg.AccentColor)
-_accentCol=_okC and _c or Color3.fromHex"#E60012"
+_accentCol=_okC and _c or Color3.fromHex"#C8101E"
 elseif _themeName=="DeathNote"then
-_accentCol=Color3.fromHex"#6EA8DC"
+_accentCol=Color3.fromHex"#4E8CC4"
 else
-_accentCol=_theme.Accent or Color3.fromHex"#E60012"
+_accentCol=Color3.fromHex"#C8101E"
 end
-local _accentGlow=_accentCol:Lerp(Color3.fromRGB(255,255,255),0.42)
-local _bracketCol=_accentCol:Lerp(Color3.fromRGB(226,232,240),0.68)
+local _accentGlow=_accentCol:Lerp(Color3.fromRGB(255,255,255),0.36)
+local _abyssCol=(_themeName=="DeathNote")and Color3.fromHex"#1C457A"or Color3.fromHex"#8F0A14"
+local _bracketCol=_accentCol:Lerp(Color3.fromRGB(210,214,222),0.55)
 
 local function _toHex(c)
 return string.format("#%02X%02X%02X",math.floor(c.R*255+0.5),math.floor(c.G*255+0.5),math.floor(c.B*255+0.5))
 end
 local _accentHex=_toHex(_accentGlow)
 
+local function _safeFont(family,weight,fallbackEnum)
+local _ok,_f=pcall(function()return Font.new(family,weight or Enum.FontWeight.Regular)end)
+if _ok and _f then return _f end
+return Font.fromEnum(fallbackEnum or Enum.Font.Oswald)
+end
+
+-- Godzilla Minus One (-1.0) inspired cinematic typography
+local _fontTitle=_safeFont("rbxasset://fonts/families/Oswald.json",Enum.FontWeight.Heavy,Enum.Font.Oswald)
+local _fontSub=_safeFont("rbxasset://fonts/families/RomanAntique.json",Enum.FontWeight.Bold,Enum.Font.Antique)
+local _fontTac=_safeFont("rbxasset://fonts/families/SpecialElite.json",Enum.FontWeight.Regular,Enum.Font.SpecialElite)
+
 local _soundSpec
 if _cfg.Sound~=nil then
 _soundSpec=_cfg.Sound
 else
-_soundSpec=(av.WindUI and av.WindUI.DefaultLoadingSound)or"https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/sounds/kuroo_liminal_loading.mp3"
+_soundSpec=(av.WindUI and av.WindUI.DefaultLoadingSound)or"https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/sounds/godzilla_minus_one_32s.mp3"
 end
 
 local function _mk(cls,props,children)
@@ -15542,7 +15564,7 @@ local _guiParent=(av.WindUI and av.WindUI.ScreenGui and av.WindUI.ScreenGui.Pare
 or(gethui and gethui())
 or(ai:IsStudio()and ak.LocalPlayer:WaitForChild"PlayerGui"or(aa(game:GetService"CoreGui")or ak.LocalPlayer:WaitForChild"PlayerGui"))
 
-_gui=_mk("ScreenGui",{
+_st.gui=_mk("ScreenGui",{
 Name="KurooUI/LoadingScreen",
 IgnoreGuiInset=true,
 ScreenInsets="None",
@@ -15553,33 +15575,51 @@ Parent=_guiParent,
 })
 pcall(function()
 local _prot=protectgui or(syn and syn.protect_gui)
-if _prot then _prot(_gui)end
+if _prot then _prot(_st.gui)end
 end)
 
-local _root=_mk("Frame",{
+local _ui={}
+
+-- 1. Ominous stormy pitch-black backdrop
+_ui.root=_mk("Frame",{
 Name="Backdrop",
 Size=UDim2.new(1,0,1,0),
-BackgroundColor3=Color3.fromHex"#030306",
+BackgroundColor3=Color3.fromHex"#020203",
 BackgroundTransparency=1,
 BorderSizePixel=0,
 ClipsDescendants=true,
 Active=true,
 ZIndex=1,
-Parent=_gui,
+Parent=_st.gui,
 },{
 _mk("UIGradient",{
 Rotation=90,
 Color=ColorSequence.new{
-ColorSequenceKeypoint.new(0,Color3.fromHex"#020204"),
-ColorSequenceKeypoint.new(0.52,Color3.fromHex"#08090F"),
-ColorSequenceKeypoint.new(1,Color3.fromHex"#020205"),
+ColorSequenceKeypoint.new(0,Color3.fromHex"#010102"),
+ColorSequenceKeypoint.new(0.55,(_themeName=="DeathNote")and Color3.fromHex"#05070D"or Color3.fromHex"#090406"),
+ColorSequenceKeypoint.new(1,(_themeName=="DeathNote")and Color3.fromHex"#070D18"or Color3.fromHex"#130508"),
 },
 }),
 })
 
-local _aura=_mk("ImageLabel",{
+-- 2. Tense abyssal horizon glow rising menacingly from below
+_ui.abyssGlow=_mk("ImageLabel",{
+Name="AbyssHorizonGlow",
+Size=UDim2.new(1.55,0,0,540),
+Position=UDim2.new(0.5,0,1.06,0),
+AnchorPoint=Vector2.new(0.5,0.5),
+BackgroundTransparency=1,
+Image="rbxassetid://8992230677",
+ImageColor3=_abyssCol,
+ImageTransparency=1,
+ZIndex=2,
+Parent=_ui.root,
+})
+
+-- 3. Center ominous atmospheric backlight
+_ui.aura=_mk("ImageLabel",{
 Name="CenterAura",
-Size=UDim2.new(0,740,0,740),
+Size=UDim2.new(0,780,0,780),
 Position=UDim2.new(0.5,0,0.46,0),
 AnchorPoint=Vector2.new(0.5,0.5),
 BackgroundTransparency=1,
@@ -15587,37 +15627,112 @@ Image="rbxassetid://8992230677",
 ImageColor3=_accentCol,
 ImageTransparency=1,
 ZIndex=2,
-Parent=_root,
+Parent=_ui.root,
 })
 
-local _snowBack=_mk("Frame",{
-Name="SnowLayerBack",
+-- 4. Subtle tension / lightning storm flash overlay
+_ui.flashOverlay=_mk("Frame",{
+Name="TensionFlash",
+Size=UDim2.new(1,0,1,0),
+BackgroundColor3=_accentCol:Lerp(Color3.fromRGB(220,225,235),0.32),
+BackgroundTransparency=1,
+BorderSizePixel=0,
+ZIndex=2,
+Parent=_ui.root,
+})
+
+-- 5. Volumetric billowing smoke (Back Layer)
+_ui.smokeBack=_mk("Frame",{
+Name="SmokeLayerBack",
 Size=UDim2.new(1,0,1,0),
 BackgroundTransparency=1,
 ClipsDescendants=true,
 ZIndex=3,
-Parent=_root,
+Parent=_ui.root,
 })
 
-local _snowFront=_mk("Frame",{
+-- 6. Falling ash-snow (Back/Mid Layer)
+_ui.snowBack=_mk("Frame",{
+Name="SnowLayerBack",
+Size=UDim2.new(1,0,1,0),
+BackgroundTransparency=1,
+ClipsDescendants=true,
+ZIndex=4,
+Parent=_ui.root,
+})
+
+-- 7. Cinematic encroaching dark vignette (Top & Bottom)
+_ui.vigTop=_mk("Frame",{
+Name="VignetteTop",
+Size=UDim2.new(1,0,0.34,0),
+Position=UDim2.new(0,0,0,0),
+BackgroundColor3=Color3.fromRGB(0,0,0),
+BackgroundTransparency=1,
+BorderSizePixel=0,
+ZIndex=5,
+Parent=_ui.root,
+},{
+_mk("UIGradient",{
+Rotation=90,
+Transparency=NumberSequence.new{
+NumberSequenceKeypoint.new(0,0.08),
+NumberSequenceKeypoint.new(0.55,0.68),
+NumberSequenceKeypoint.new(1,1),
+},
+}),
+})
+_ui.vigBot=_mk("Frame",{
+Name="VignetteBottom",
+Size=UDim2.new(1,0,0.38,0),
+Position=UDim2.new(0,0,1,0),
+AnchorPoint=Vector2.new(0,1),
+BackgroundColor3=Color3.fromRGB(0,0,0),
+BackgroundTransparency=1,
+BorderSizePixel=0,
+ZIndex=5,
+Parent=_ui.root,
+},{
+_mk("UIGradient",{
+Rotation=-90,
+Transparency=NumberSequence.new{
+NumberSequenceKeypoint.new(0,0.05),
+NumberSequenceKeypoint.new(0.55,0.62),
+NumberSequenceKeypoint.new(1,1),
+},
+}),
+})
+
+-- 8. Foreground rolling wispy smoke curtains (drifts softly across edges of title!)
+_ui.smokeFront=_mk("Frame",{
+Name="SmokeLayerFront",
+Size=UDim2.new(1,0,1,0),
+BackgroundTransparency=1,
+ClipsDescendants=true,
+ZIndex=13,
+Parent=_ui.root,
+})
+
+-- 9. Foreground bokeh falling snow (ZIndex 15)
+_ui.snowFront=_mk("Frame",{
 Name="SnowLayerFront",
 Size=UDim2.new(1,0,1,0),
 BackgroundTransparency=1,
 ClipsDescendants=true,
-ZIndex=14,
-Parent=_root,
+ZIndex=15,
+Parent=_ui.root,
 })
 
+-- 10. Sleek HUD Corner Brackets
 local _brackets={}
 local function _makeBracket(name,pos,anc,hPos,hAnc,vPos,vAnc)
 local _wrap=_mk("Frame",{
 Name=name,
-Size=UDim2.new(0,28,0,28),
+Size=UDim2.new(0,30,0,30),
 Position=pos,
 AnchorPoint=anc,
 BackgroundTransparency=1,
-ZIndex=5,
-Parent=_root,
+ZIndex=6,
+Parent=_ui.root,
 })
 local _h=_mk("Frame",{
 Size=UDim2.new(1,0,0,2),
@@ -15626,7 +15741,7 @@ AnchorPoint=hAnc,
 BackgroundColor3=_bracketCol,
 BackgroundTransparency=1,
 BorderSizePixel=0,
-ZIndex=5,
+ZIndex=6,
 Parent=_wrap,
 })
 local _v=_mk("Frame",{
@@ -15636,7 +15751,7 @@ AnchorPoint=vAnc,
 BackgroundColor3=_bracketCol,
 BackgroundTransparency=1,
 BorderSizePixel=0,
-ZIndex=5,
+ZIndex=6,
 Parent=_wrap,
 })
 table.insert(_brackets,_h)
@@ -15647,48 +15762,49 @@ _makeBracket("CornerTR",UDim2.new(1,-26,0,26),Vector2.new(1,0),UDim2.new(0,0,0,0
 _makeBracket("CornerBL",UDim2.new(0,26,1,-26),Vector2.new(0,1),UDim2.new(0,0,1,0),Vector2.new(0,1),UDim2.new(0,0,0,0),Vector2.new(0,0))
 _makeBracket("CornerBR",UDim2.new(1,-26,1,-26),Vector2.new(1,1),UDim2.new(0,0,1,0),Vector2.new(0,1),UDim2.new(1,0,0,0),Vector2.new(1,0))
 
-local _versionLbl=_mk("TextLabel",{
+-- Bottom-Left Version Tag & Bottom-Right Godzilla -1.0 Audio Timer
+_ui.versionLbl=_mk("TextLabel",{
 Name="VersionTag",
-Size=UDim2.new(0,220,0,18),
+Size=UDim2.new(0,260,0,18),
 Position=UDim2.new(0,40,1,-36),
 AnchorPoint=Vector2.new(0,1),
 BackgroundTransparency=1,
-Font=Enum.Font.Code,
+FontFace=_fontTac,
 TextSize=12,
 Text=_versionText,
-TextColor3=Color3.fromHex"#94A3B8",
+TextColor3=Color3.fromHex"#9DA5B4",
 TextTransparency=1,
-TextXAlignment=Enum.TextXAlignment.Left,
-ZIndex=6,
-Parent=_root,
+TextXAlignment="Left",
+ZIndex=7,
+Parent=_ui.root,
 })
 
 local _audioRow=_mk("Frame",{
 Name="AudioReadout",
-Size=UDim2.new(0,220,0,18),
+Size=UDim2.new(0,260,0,18),
 Position=UDim2.new(1,-40,1,-36),
 AnchorPoint=Vector2.new(1,1),
 BackgroundTransparency=1,
-ZIndex=6,
-Parent=_root,
+ZIndex=7,
+Parent=_ui.root,
 })
-local _timerLbl=_mk("TextLabel",{
+_ui.timerLbl=_mk("TextLabel",{
 Name="Timer",
-Size=UDim2.new(1,-22,1,0),
+Size=UDim2.new(1,-24,1,0),
 Position=UDim2.new(0,0,0,0),
 BackgroundTransparency=1,
-Font=Enum.Font.Code,
+FontFace=_fontTac,
 TextSize=11,
-Text=string.format("LIMINAL  •  00:00 / %02d:%02d",math.floor(_duration/60),math.floor(_duration%60)),
-TextColor3=Color3.fromHex"#94A3B8",
+Text=string.format("GODZILLA -1.0  •  00:00 / %02d:%02d",math.floor(_duration/60),math.floor(_duration%60)),
+TextColor3=Color3.fromHex"#9DA5B4",
 TextTransparency=1,
-TextXAlignment=Enum.TextXAlignment.Right,
-ZIndex=6,
+TextXAlignment="Right",
+ZIndex=7,
 Parent=_audioRow,
 })
 local _eqBars={}
 for bIdx=1,3 do
-local _bar=_mk("Frame",{
+_eqBars[bIdx]=_mk("Frame",{
 Name="Eq"..bIdx,
 Size=UDim2.new(0,2,0,6),
 Position=UDim2.new(1,-16+(bIdx-1)*5,0.5,0),
@@ -15696,173 +15812,212 @@ AnchorPoint=Vector2.new(0,0.5),
 BackgroundColor3=_accentGlow,
 BackgroundTransparency=1,
 BorderSizePixel=0,
-ZIndex=6,
+ZIndex=7,
 Parent=_audioRow,
 },{
 _mk("UICorner",{CornerRadius=UDim.new(1,0)}),
 })
-_eqBars[bIdx]=_bar
 end
 
-local _stageScale=_mk("UIScale",{Scale=1})
-local _stage=_mk("Frame",{
+-- 11. Responsive Center Stage
+_ui.stageScale=_mk("UIScale",{Scale=1})
+_ui.stage=_mk("Frame",{
 Name="CenterStage",
-Size=UDim2.new(0,560,0,330),
+Size=UDim2.new(0,580,0,350),
 Position=UDim2.new(0.5,0,0.5,0),
 AnchorPoint=Vector2.new(0.5,0.5),
 BackgroundTransparency=1,
 ZIndex=8,
-Parent=_root,
-},{_stageScale})
+Parent=_ui.root,
+},{_ui.stageScale})
 
 local function _updateStageScale()
 local _cam=workspace.CurrentCamera
 local _vp=_cam and _cam.ViewportSize or Vector2.new(1280,720)
-local _s=math.min(_vp.X/680,_vp.Y/420)
-_stageScale.Scale=math.clamp(_s,0.55,1.06)
+local _s=math.min(_vp.X/680,_vp.Y/430)
+_ui.stageScale.Scale=math.clamp(_s,0.54,1.06)
 end
 _updateStageScale()
 if workspace.CurrentCamera then
-_vpConn=workspace.CurrentCamera:GetPropertyChangedSignal"ViewportSize":Connect(_updateStageScale)
+_st.vpConn=workspace.CurrentCamera:GetPropertyChangedSignal"ViewportSize":Connect(_updateStageScale)
 end
 
-local _ringGrad=_mk("UIGradient",{
+-- Eclipse Halo Ring behind KUROO
+_ui.ringGrad=_mk("UIGradient",{
 Rotation=-90,
 Color=ColorSequence.new{
 ColorSequenceKeypoint.new(0,Color3.fromRGB(255,255,255)),
-ColorSequenceKeypoint.new(0.45,_accentGlow),
+ColorSequenceKeypoint.new(0.42,_accentGlow),
 ColorSequenceKeypoint.new(1,_accentCol),
 },
 Transparency=NumberSequence.new{
 NumberSequenceKeypoint.new(0,0.04),
-NumberSequenceKeypoint.new(0.45,0.48),
+NumberSequenceKeypoint.new(0.45,0.46),
 NumberSequenceKeypoint.new(0.82,0.92),
 NumberSequenceKeypoint.new(1,1),
 },
 })
-local _ringStroke=_mk("UIStroke",{
-Thickness=2.2,
+_ui.ringStroke=_mk("UIStroke",{
+Thickness=2.4,
 Color=Color3.fromRGB(255,255,255),
 Transparency=1,
-ApplyStrokeMode=Enum.ApplyStrokeMode.Border,
-},{_ringGrad})
-local _ringMain=_mk("Frame",{
+ApplyStrokeMode="Border",
+},{_ui.ringGrad})
+_mk("Frame",{
 Name="EclipseRing",
-Size=UDim2.new(0,256,0,256),
-Position=UDim2.new(0.5,0,0.37,0),
+Size=UDim2.new(0,268,0,268),
+Position=UDim2.new(0.5,0,0.35,0),
 AnchorPoint=Vector2.new(0.5,0.5),
 BackgroundTransparency=1,
 ZIndex=8,
-Parent=_stage,
+Parent=_ui.stage,
 },{
 _mk("UICorner",{CornerRadius=UDim.new(1,0)}),
-_ringStroke,
+_ui.ringStroke,
 })
 
-local _ringBloomGrad=_mk("UIGradient",{
+_ui.ringBloomGrad=_mk("UIGradient",{
 Rotation=-90,
 Color=ColorSequence.new(_accentGlow,_accentCol),
 Transparency=NumberSequence.new{
-NumberSequenceKeypoint.new(0,0.2),
-NumberSequenceKeypoint.new(0.55,0.72),
+NumberSequenceKeypoint.new(0,0.16),
+NumberSequenceKeypoint.new(0.55,0.68),
 NumberSequenceKeypoint.new(1,1),
 },
 })
-local _ringBloomStroke=_mk("UIStroke",{
-Thickness=7,
+_ui.ringBloomStroke=_mk("UIStroke",{
+Thickness=8,
 Color=_accentCol,
 Transparency=1,
-ApplyStrokeMode=Enum.ApplyStrokeMode.Border,
-},{_ringBloomGrad})
-local _ringBloom=_mk("Frame",{
+ApplyStrokeMode="Border",
+},{_ui.ringBloomGrad})
+_mk("Frame",{
 Name="EclipseBloom",
-Size=UDim2.new(0,268,0,268),
-Position=UDim2.new(0.5,0,0.37,0),
+Size=UDim2.new(0,282,0,282),
+Position=UDim2.new(0.5,0,0.35,0),
 AnchorPoint=Vector2.new(0.5,0.5),
 BackgroundTransparency=1,
 ZIndex=7,
-Parent=_stage,
+Parent=_ui.stage,
 },{
 _mk("UICorner",{CornerRadius=UDim.new(1,0)}),
-_ringBloomStroke,
+_ui.ringBloomStroke,
 })
 
-local _titleGlow=_mk("TextLabel",{
+-- Monumental Godzilla Minus One Title: KUROO
+_ui.titleGlow=_mk("TextLabel",{
 Name="TitleGlow",
-Size=UDim2.new(1,0,0,76),
-Position=UDim2.new(0.5,0,0.36,2),
+Size=UDim2.new(1,0,0,98),
+Position=UDim2.new(0.5,0,0.34,3),
 AnchorPoint=Vector2.new(0.5,0.5),
 BackgroundTransparency=1,
 Text=_titleText,
-FontFace=Font.new(an.Font,Enum.FontWeight.Heavy),
-TextSize=70,
+FontFace=_fontTitle,
+TextSize=92,
 TextColor3=_accentCol,
 TextTransparency=1,
 ZIndex=9,
-Parent=_stage,
+Parent=_ui.stage,
 })
 
-local _titleLbl=_mk("TextLabel",{
+_ui.titleStroke=_mk("UIStroke",{
+Thickness=2.2,
+Color=Color3.fromHex"#050507",
+Transparency=1,
+})
+_ui.titleLbl=_mk("TextLabel",{
 Name="Title",
-Size=UDim2.new(1,0,0,76),
-Position=UDim2.new(0.5,0,0.36,0),
+Size=UDim2.new(1,0,0,96),
+Position=UDim2.new(0.5,0,0.34,0),
 AnchorPoint=Vector2.new(0.5,0.5),
 BackgroundTransparency=1,
 Text=_titleText,
-FontFace=Font.new(an.Font,Enum.FontWeight.Heavy),
-TextSize=66,
+FontFace=_fontTitle,
+TextSize=88,
 TextColor3=Color3.fromRGB(255,255,255),
 TextTransparency=1,
 ZIndex=10,
-Parent=_stage,
+Parent=_ui.stage,
 },{
+_ui.titleStroke,
 _mk("UIGradient",{
 Rotation=90,
 Color=ColorSequence.new{
 ColorSequenceKeypoint.new(0,Color3.fromRGB(255,255,255)),
-ColorSequenceKeypoint.new(0.62,Color3.fromHex"#E8EEF8"),
+ColorSequenceKeypoint.new(0.52,Color3.fromHex"#DCE0E8"),
+ColorSequenceKeypoint.new(0.84,Color3.fromHex"#9DA3B0"),
 ColorSequenceKeypoint.new(1,_accentGlow),
 },
 }),
 })
 
-local _subLbl=_mk("TextLabel",{
-Name="Subtitle",
-Size=UDim2.new(1,0,0,20),
-Position=UDim2.new(0.5,0,0.52,0),
+-- Cinematic hairline slash divider under KUROO
+_ui.slashLine=_mk("Frame",{
+Name="TitleSlash",
+Size=UDim2.new(0,220,0,1),
+Position=UDim2.new(0.5,0,0.485,0),
 AnchorPoint=Vector2.new(0.5,0.5),
-BackgroundTransparency=1,
-Text=_subtitleText,
-FontFace=Font.new(an.Font,Enum.FontWeight.Medium),
-TextSize=12,
-TextColor3=Color3.fromHex"#B8C4D4",
-TextTransparency=1,
-ZIndex=10,
-Parent=_stage,
-})
-
-local _barStroke=_mk("UIStroke",{
-Thickness=1,
-Color=Color3.fromRGB(255,255,255),
-Transparency=1,
-ApplyStrokeMode=Enum.ApplyStrokeMode.Border,
-})
-local _barTrack=_mk("Frame",{
-Name="ProgressTrack",
-Size=UDim2.new(0,440,0,8),
-Position=UDim2.new(0.5,0,0.66,0),
-AnchorPoint=Vector2.new(0.5,0.5),
-BackgroundColor3=Color3.fromHex"#11131B",
+BackgroundColor3=Color3.fromRGB(255,255,255),
 BackgroundTransparency=1,
 BorderSizePixel=0,
 ZIndex=10,
-Parent=_stage,
+Parent=_ui.stage,
 },{
-_mk("UICorner",{CornerRadius=UDim.new(1,0)}),
-_barStroke,
+_mk("UIGradient",{
+Color=ColorSequence.new{
+ColorSequenceKeypoint.new(0,_accentCol),
+ColorSequenceKeypoint.new(0.5,Color3.fromRGB(255,255,255)),
+ColorSequenceKeypoint.new(1,_accentCol),
+},
+Transparency=NumberSequence.new{
+NumberSequenceKeypoint.new(0,1),
+NumberSequenceKeypoint.new(0.22,0.15),
+NumberSequenceKeypoint.new(0.5,0),
+NumberSequenceKeypoint.new(0.78,0.15),
+NumberSequenceKeypoint.new(1,1),
+},
+}),
 })
 
-local _barFill=_mk("Frame",{
+-- Theatrical Serif Subtitle
+_ui.subLbl=_mk("TextLabel",{
+Name="Subtitle",
+Size=UDim2.new(1,0,0,22),
+Position=UDim2.new(0.5,0,0.535,0),
+AnchorPoint=Vector2.new(0.5,0.5),
+BackgroundTransparency=1,
+Text=_subtitleText,
+FontFace=_fontSub,
+TextSize=14,
+TextColor3=Color3.fromHex"#CBD2DE",
+TextTransparency=1,
+ZIndex=10,
+Parent=_ui.stage,
+})
+
+-- Glowing Progress Bar + Leading Orb (No Skip Button)
+_ui.barStroke=_mk("UIStroke",{
+Thickness=1,
+Color=Color3.fromRGB(255,255,255),
+Transparency=1,
+ApplyStrokeMode="Border",
+})
+_ui.barTrack=_mk("Frame",{
+Name="ProgressTrack",
+Size=UDim2.new(0,446,0,8),
+Position=UDim2.new(0.5,0,0.665,0),
+AnchorPoint=Vector2.new(0.5,0.5),
+BackgroundColor3=Color3.fromHex"#0E1016",
+BackgroundTransparency=1,
+BorderSizePixel=0,
+ZIndex=10,
+Parent=_ui.stage,
+},{
+_mk("UICorner",{CornerRadius=UDim.new(1,0)}),
+_ui.barStroke,
+})
+
+_ui.barFill=_mk("Frame",{
 Name="Fill",
 Size=UDim2.new(0,0,1,0),
 Position=UDim2.new(0,0,0,0),
@@ -15870,28 +16025,29 @@ BackgroundColor3=Color3.fromRGB(255,255,255),
 BackgroundTransparency=1,
 BorderSizePixel=0,
 ZIndex=11,
-Parent=_barTrack,
+Parent=_ui.barTrack,
 },{
 _mk("UICorner",{CornerRadius=UDim.new(1,0)}),
 _mk("UIGradient",{
 Color=ColorSequence.new{
-ColorSequenceKeypoint.new(0,_accentCol),
-ColorSequenceKeypoint.new(0.65,_accentGlow),
+ColorSequenceKeypoint.new(0,_abyssCol),
+ColorSequenceKeypoint.new(0.52,_accentCol),
+ColorSequenceKeypoint.new(0.84,_accentGlow),
 ColorSequenceKeypoint.new(1,Color3.fromRGB(255,255,255)),
 },
 }),
 })
 
-local _orbWrap=_mk("Frame",{
+_ui.orbWrap=_mk("Frame",{
 Name="ProgressOrb",
-Size=UDim2.new(0,32,0,32),
+Size=UDim2.new(0,34,0,34),
 Position=UDim2.new(0,0,0.5,0),
 AnchorPoint=Vector2.new(0.5,0.5),
 BackgroundTransparency=1,
 ZIndex=12,
-Parent=_barTrack,
+Parent=_ui.barTrack,
 })
-local _orbHalo=_mk("ImageLabel",{
+_ui.orbHalo=_mk("ImageLabel",{
 Size=UDim2.new(1,0,1,0),
 Position=UDim2.new(0.5,0,0.5,0),
 AnchorPoint=Vector2.new(0.5,0.5),
@@ -15900,9 +16056,9 @@ Image="rbxassetid://111665032676235",
 ImageColor3=_accentGlow,
 ImageTransparency=1,
 ZIndex=12,
-Parent=_orbWrap,
+Parent=_ui.orbWrap,
 })
-local _orbMid=_mk("ImageLabel",{
+_ui.orbMid=_mk("ImageLabel",{
 Size=UDim2.new(0,18,0,18),
 Position=UDim2.new(0.5,0,0.5,0),
 AnchorPoint=Vector2.new(0.5,0.5),
@@ -15911,9 +16067,9 @@ Image="rbxassetid://111665032676235",
 ImageColor3=Color3.fromRGB(255,255,255),
 ImageTransparency=1,
 ZIndex=13,
-Parent=_orbWrap,
+Parent=_ui.orbWrap,
 })
-local _orbCore=_mk("ImageLabel",{
+_ui.orbCore=_mk("ImageLabel",{
 Size=UDim2.new(0,10,0,10),
 Position=UDim2.new(0.5,0,0.5,0),
 AnchorPoint=Vector2.new(0.5,0.5),
@@ -15922,54 +16078,116 @@ Image="rbxassetid://111665032676235",
 ImageColor3=Color3.fromRGB(255,255,255),
 ImageTransparency=1,
 ZIndex=13,
-Parent=_orbWrap,
+Parent=_ui.orbWrap,
 })
 
-local _pctLbl=_mk("TextLabel",{
+_ui.pctLbl=_mk("TextLabel",{
 Name="Percentage",
 Size=UDim2.new(1,0,0,22),
-Position=UDim2.new(0.5,0,0.76,0),
+Position=UDim2.new(0.5,0,0.765,0),
 AnchorPoint=Vector2.new(0.5,0.5),
 BackgroundTransparency=1,
 RichText=true,
-Text='<font color="#A8B3C5">Loading</font>   <b><font color="#FFFFFF">0%</font></b>',
-FontFace=Font.new(an.Font,Enum.FontWeight.SemiBold),
+Text='<font color="#A8B0BE">Loading</font>   <b><font color="#FFFFFF">0%</font></b>',
+FontFace=_fontTac,
 TextSize=15,
 TextColor3=Color3.fromRGB(255,255,255),
 TextTransparency=1,
 ZIndex=10,
-Parent=_stage,
+Parent=_ui.stage,
 })
 
-local _statusLbl=_mk("TextLabel",{
+_ui.statusLbl=_mk("TextLabel",{
 Name="Status",
 Size=UDim2.new(1,0,0,20),
 Position=UDim2.new(0.5,0,0.86,0),
 AnchorPoint=Vector2.new(0.5,0.5),
 BackgroundTransparency=1,
 RichText=true,
-Text=string.format('<font color="%s">Status:</font>  <font color="#8E98A8">Initializing KurooUI core environment...</font>',_accentHex),
-FontFace=Font.new(an.Font,Enum.FontWeight.Regular),
-TextSize=13,
-TextColor3=Color3.fromHex"#94A3B8",
+Text=string.format('<font color="%s">STATUS:</font>  <font color="#949BA8">Signal lost... entering zero-point abyss...</font>',_accentHex),
+FontFace=_fontTac,
+TextSize=12,
+TextColor3=Color3.fromHex"#949BA8",
 TextTransparency=1,
 ZIndex=10,
-Parent=_stage,
+Parent=_ui.stage,
 })
 
 local _stages={
-{0.00,"Initializing KurooUI core environment..."},
-{0.15,"Synchronizing visual shaders & snow particles..."},
-{0.31,"Resonating liminal audio channel..."},
-{0.48,"Mounting interface modules & theme engine..."},
-{0.65,"Binding auto-cleanup & input handlers..."},
-{0.83,"Calibrating responsive viewport layout..."},
-{0.96,"Finalizing KurooUI workspace..."},
-{1.00,"Ready. Launching interface..."},
+{0.00,"Signal lost... entering zero-point abyss..."},
+{0.14,"Seismic anomaly detected beneath interface core..."},
+{0.28,"Synchronizing Godzilla -1.0 acoustic channel..."},
+{0.44,"Dense smoke & falling ash layers stabilized..."},
+{0.62,"Mounting KurooUI modules & containment engine..."},
+{0.78,"Structural pressure rising... locking protocols..."},
+{0.93,"Impact imminent... finalizing KurooUI workspace..."},
+{1.00,"Containment breached. Welcome to KUROO."},
 }
 
-local _flakes={}
+-- Synchronized Godzilla Suite II orchestral impact cues (seconds, quakePx, flashAlpha)
+local _impacts={
+{t=1.50,q=2.4,f=0.14,hit=false},
+{t=7.90,q=5.2,f=0.26,hit=false},
+{t=19.85,q=3.8,f=0.20,hit=false},
+{t=23.05,q=3.2,f=0.16,hit=false},
+{t=29.40,q=5.5,f=0.28,hit=false},
+}
+
 local _initVP=(workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize)or Vector2.new(1280,720)
+
+-- Build Layered Volumetric Rolling Smoke Plumes (Back + Front)
+local _smokes={}
+local _smokePalette={
+Color3.fromHex"#2D313B",
+Color3.fromHex"#1E2129",
+Color3.fromHex"#3B404C",
+(_themeName=="DeathNote")and Color3.fromHex"#1C2F47"or Color3.fromHex"#3D181D",
+Color3.fromHex"#252830",
+}
+local function _addSmokePlume(isFront,idx)
+local _w=isFront and(420+math.random()*340)or(520+math.random()*460)
+local _h=isFront and(240+math.random()*190)or(300+math.random()*240)
+local _dir=((idx%2)==0)and 1 or-1
+local _spd=(isFront and(22+math.random()*24)or(12+math.random()*20))*_dir
+local _yNorm=isFront and(0.32+math.random()*0.68)or(0.24+math.random()*0.84)
+local _x0=math.random()*(_initVP.X+420)-210
+local _y0=_initVP.Y*_yNorm
+local _baseVis=isFront and(0.11+math.random()*0.09)or(0.20+math.random()*0.17)
+local _col=_smokePalette[((idx-1)%#_smokePalette)+1]
+local _img=_mk("ImageLabel",{
+Name=(isFront and"SmokeF"or"SmokeB")..idx,
+Size=UDim2.new(0,_w,0,_h),
+Position=UDim2.new(0,_x0,0,_y0),
+AnchorPoint=Vector2.new(0.5,0.5),
+BackgroundTransparency=1,
+Image="rbxassetid://8992230677",
+ImageColor3=_col,
+ImageTransparency=1,
+Rotation=math.random(-25,25),
+ZIndex=isFront and 13 or 3,
+Parent=isFront and _ui.smokeFront or _ui.smokeBack,
+})
+table.insert(_smokes,{
+img=_img,
+isFront=isFront,
+x=_x0,
+y=_y0,
+w=_w,
+h=_h,
+spdX=_spd,
+spdY=-(4+math.random()*9),
+rot=_img.Rotation,
+rotSpd=(math.random()*2-1)*3.2,
+baseVis=_baseVis,
+phase=math.random()*math.pi*2,
+pulseFreq=0.22+math.random()*0.32,
+})
+end
+for i=1,_smokeBackCount do _addSmokePlume(false,i)end
+for i=1,_smokeFrontCount do _addSmokePlume(true,i)end
+
+-- Build 3-Layer Parallax Falling Snow / Ash-Snow
+local _flakes={}
 local _farCut=math.floor(_snowCount*0.38)
 local _midCut=math.floor(_snowCount*0.80)
 for idx=1,_snowCount do
@@ -15977,27 +16195,27 @@ local _tier=(idx<=_farCut)and 1 or((idx<=_midCut)and 2 or 3)
 local _sz,_spd,_baseTr,_sway,_freq,_parent,_col
 if _tier==1 then
 _sz=2+math.random()*1.6
-_spd=22+math.random()*18
-_baseTr=0.50+math.random()*0.26
-_sway=7+math.random()*9
-_freq=0.45+math.random()*0.65
-_parent=_snowBack
-_col=Color3.fromHex"#DCE8FF"
+_spd=24+math.random()*20
+_baseTr=0.46+math.random()*0.26
+_sway=8+math.random()*10
+_freq=0.50+math.random()*0.65
+_parent=_ui.snowBack
+_col=Color3.fromHex"#C9D4E6"
 elseif _tier==2 then
 _sz=4+math.random()*2.6
-_spd=46+math.random()*32
-_baseTr=0.14+math.random()*0.26
-_sway=14+math.random()*14
-_freq=0.60+math.random()*0.80
-_parent=_snowBack
+_spd=50+math.random()*34
+_baseTr=0.14+math.random()*0.24
+_sway=15+math.random()*15
+_freq=0.65+math.random()*0.80
+_parent=_ui.snowBack
 _col=Color3.fromRGB(255,255,255)
 else
 _sz=9+math.random()*5
-_spd=78+math.random()*44
-_baseTr=0.64+math.random()*0.18
-_sway=22+math.random()*20
-_freq=0.50+math.random()*0.70
-_parent=_snowFront
+_spd=82+math.random()*46
+_baseTr=0.62+math.random()*0.18
+_sway=24+math.random()*22
+_freq=0.55+math.random()*0.75
+_parent=_ui.snowFront
 _col=Color3.fromRGB(255,255,255)
 end
 
@@ -16009,7 +16227,7 @@ BackgroundTransparency=1,
 Image="rbxassetid://111665032676235",
 ImageColor3=_col,
 ImageTransparency=1,
-ZIndex=(_tier==3)and 14 or 3,
+ZIndex=(_tier==3)and 15 or 4,
 Parent=_parent,
 })
 
@@ -16023,7 +16241,7 @@ BackgroundTransparency=1,
 Image="rbxassetid://111665032676235",
 ImageColor3=Color3.fromRGB(255,255,255),
 ImageTransparency=1,
-ZIndex=15,
+ZIndex=16,
 Parent=_img,
 })
 end
@@ -16038,14 +16256,13 @@ core=_core,
 tier=_tier,
 x=_x0,
 y=_y0,
-sz=_sz,
 spd=_spd,
 baseTr=_baseTr,
 sway=_sway,
 freq=_freq,
 phase=math.random()*math.pi*2,
 twinkle=0.5+math.random()*1.4,
-drift=4+math.random()*14,
+drift=6+math.random()*16,
 }
 end
 
@@ -16137,64 +16354,60 @@ return nil
 end
 
 task.spawn(function()
-if _aborted or _finished then return end
+if _st.aborted or _st.finished then return end
 local _soundAsset=_resolveLoadingSound(_soundSpec)
-if _aborted or _finished or not _soundAsset or _soundAsset==""then return end
+if _st.aborted or _st.finished or not _soundAsset or _soundAsset==""then return end
 
 local _okS,_sndSvc=pcall(function()return aa(game:GetService"SoundService")end)
-local _sndParent=(_okS and _sndSvc)or _gui
-if not _sndParent or _aborted or _finished then return end
+local _sndParent=(_okS and _sndSvc)or _st.gui
+if not _sndParent or _st.aborted or _st.finished then return end
 
-_sound=_mk("Sound",{
-Name="KurooUI_LiminalLoading",
+_st.sound=_mk("Sound",{
+Name="KurooUI_GodzillaLoading",
 SoundId=_soundAsset,
 Volume=0,
 Looped=false,
 PlaybackSpeed=1,
 Parent=_sndParent,
 })
-pcall(function()_sound:Play()end)
+pcall(function()_st.sound:Play()end)
 
 local _waitT=0
-while not _aborted and not _finished and _sound and _sound.Parent and _waitT<1.5 do
-if _sound.IsLoaded or _sound.TimeLength>0 then
+while not _st.aborted and not _st.finished and _st.sound and _st.sound.Parent and _waitT<1.5 do
+if _st.sound.IsLoaded or _st.sound.TimeLength>0 then
 break
 end
 task.wait(0.05)
 _waitT=_waitT+0.05
 end
 
-if _aborted or _finished or not _sound or not _sound.Parent then return end
+if _st.aborted or _st.finished or not _st.sound or not _st.sound.Parent then return end
 
 local _elNow=os.clock()-_tStart
-local _tLen=_sound.TimeLength
+local _tLen=_st.sound.TimeLength
 if _tLen>1 and _duration>_tLen+1.5 then
-_sound.Looped=true
+_st.sound.Looped=true
 end
 if _elNow>0.18 and _elNow<_duration-0.8 then
 if _tLen<=0 or _elNow<_tLen-0.4 then
-pcall(function()_sound.TimePosition=_elNow end)
+pcall(function()_st.sound.TimePosition=_elNow end)
 end
 end
-if not _sound.IsPlaying then
-pcall(function()_sound:Play()end)
+if not _st.sound.IsPlaying then
+pcall(function()_st.sound:Play()end)
 end
 pcall(function()
-ap(_sound,0.65,{Volume=_volume},Enum.EasingStyle.Sine,Enum.EasingDirection.Out):Play()
+ap(_st.sound,0.45,{Volume=_volume},Enum.EasingStyle.Sine,Enum.EasingDirection.Out):Play()
 end)
 end)
 
-local _lastProg=0
-local _lastPct=-1
-local _lastStageIdx=1
-local _fadeInDur=0.65
+local _fadeInDur=0.70
 local _holdDur=0.35
-local _fadeOutDur=0.80
-local _soundFading=false
+local _fadeOutDur=0.85
 
 local _rs=aa(game:GetService"RunService")
-_stepConn=_rs.RenderStepped:Connect(function(dt)
-if _aborted or not _gui or not _gui.Parent then
+_st.stepConn=_rs.RenderStepped:Connect(function(dt)
+if _st.aborted or not _st.gui or not _st.gui.Parent then
 _cleanupAll()
 return
 end
@@ -16210,7 +16423,7 @@ _alpha=_k*_k*(3-2*_k)
 elseif _elapsed>=_duration+_holdDur then
 local _outT=(_elapsed-(_duration+_holdDur))/_fadeOutDur
 if _outT>=1 then
-_finished=true
+_st.finished=true
 _cleanupAll()
 aw._LoadingCleanup=nil
 if onComplete then
@@ -16218,10 +16431,10 @@ task.spawn(onComplete)
 end
 return
 end
-if not _soundFading and _sound and _sound.Parent then
-_soundFading=true
+if not _st.soundFading and _st.sound and _st.sound.Parent then
+_st.soundFading=true
 pcall(function()
-ap(_sound,_fadeOutDur*0.85,{Volume=0},Enum.EasingStyle.Sine,Enum.EasingDirection.In):Play()
+ap(_st.sound,_fadeOutDur*0.85,{Volume=0},Enum.EasingStyle.Sine,Enum.EasingDirection.In):Play()
 end)
 end
 local _inv=1-_outT
@@ -16231,78 +16444,140 @@ end
 local _u=math.clamp(_elapsed/_duration,0,1)
 local _organic=math.clamp(_u+0.012*math.sin(_u*math.pi*5)*(1-_u),0,1)
 if _u>=1 then _organic=1 end
-if _organic>_lastProg then _lastProg=_organic end
+if _organic>_st.lastProg then _st.lastProg=_organic end
 
-_root.BackgroundTransparency=1-_alpha
-_aura.ImageTransparency=1-(0.15*_alpha*(0.88+0.12*math.sin(_elapsed*1.1)))
+-- Trigger synchronized Godzilla Minus One orchestral impact pulses & micro-tremors
+for _,imp in ipairs(_impacts)do
+if not imp.hit and _elapsed>=imp.t and _elapsed<_duration then
+imp.hit=true
+_st.quake=math.max(_st.quake,imp.q)
+_st.flash=math.max(_st.flash,imp.f)
+end
+end
 
-_ringGrad.Rotation=-90+(_elapsed*18)%360
-_ringBloomGrad.Rotation=_ringGrad.Rotation
-_ringStroke.Transparency=1-(0.86*_alpha)
-_ringBloomStroke.Transparency=1-(0.24*_alpha*(0.85+0.15*math.sin(_elapsed*1.6)))
+-- Decay seismic tremor & storm flash smoothly
+_st.quake=_st.quake*math.exp(-_dt*4.8)
+if _st.quake<0.05 then _st.quake=0 end
+_st.flash=_st.flash*math.exp(-_dt*3.4)
+if _st.flash<0.004 then _st.flash=0 end
 
-_titleLbl.TextTransparency=1-_alpha
-_titleGlow.TextTransparency=1-(0.28*_alpha*(0.82+0.18*math.sin(_elapsed*1.8)))
-_subLbl.TextTransparency=1-(0.86*_alpha)
+-- Subtle tension rumble increases near climax (last 25% of load)
+local _tension=0.35+0.65*_u
+local _hbPulse=0.5+0.5*math.sin(_elapsed*(1.35+_u*1.1))
+local _qX=(_st.quake>0)and((math.random()*2-1)*_st.quake)or 0
+local _qY=(_st.quake>0)and((math.random()*2-1)*_st.quake)or 0
+_ui.stage.Position=UDim2.new(0.5,_qX,0.5,_qY)
 
-_barTrack.BackgroundTransparency=1-(0.85*_alpha)
-_barStroke.Transparency=1-(0.18*_alpha)
-_barFill.BackgroundTransparency=1-_alpha
-_barFill.Size=UDim2.new(_lastProg,0,1,0)
+_ui.root.BackgroundTransparency=1-_alpha
+_ui.vigTop.BackgroundTransparency=1-(0.96*_alpha)
+_ui.vigBot.BackgroundTransparency=1-(0.96*_alpha)
 
-_orbWrap.Position=UDim2.new(_lastProg,0,0.5,0)
-local _orbPulse=0.88+0.12*math.sin(_elapsed*4.2)
-local _haloSz=math.floor(30*_orbPulse+0.5)
-_orbHalo.Size=UDim2.new(0,_haloSz,0,_haloSz)
-_orbHalo.ImageTransparency=1-(0.48*_alpha)
-_orbMid.ImageTransparency=1-(0.78*_alpha)
-_orbCore.ImageTransparency=1-_alpha
+local _abyssVis=(0.20+0.20*_tension*_hbPulse+_st.flash*0.85)*_alpha
+_ui.abyssGlow.ImageTransparency=1-math.clamp(_abyssVis,0,0.68)
 
-_pctLbl.TextTransparency=1-_alpha
-_statusLbl.TextTransparency=1-(0.92*_alpha)
-_versionLbl.TextTransparency=1-(0.72*_alpha)
-_timerLbl.TextTransparency=1-(0.68*_alpha)
+local _auraVis=(0.14+0.12*_hbPulse+_st.flash*0.70)*_alpha
+_ui.aura.ImageTransparency=1-math.clamp(_auraVis,0,0.55)
+_ui.flashOverlay.BackgroundTransparency=1-math.clamp(_st.flash*_alpha,0,0.32)
+
+_ui.ringGrad.Rotation=-90+(_elapsed*(14+_u*14))%360
+_ui.ringBloomGrad.Rotation=_ui.ringGrad.Rotation
+_ui.ringStroke.Transparency=1-(math.min(1,0.82+_st.flash*0.6)*_alpha)
+_ui.ringBloomStroke.Transparency=1-(math.min(1,0.22+0.14*_hbPulse+_st.flash*0.9)*_alpha)
+
+_ui.titleLbl.TextTransparency=1-_alpha
+_ui.titleStroke.Transparency=1-(0.85*_alpha)
+_ui.titleGlow.TextTransparency=1-(math.min(0.65,0.28+0.16*_hbPulse+_st.flash*0.85)*_alpha)
+_ui.slashLine.BackgroundTransparency=1-(0.82*_alpha)
+_ui.subLbl.TextTransparency=1-(0.88*_alpha)
+
+_ui.barTrack.BackgroundTransparency=1-(0.86*_alpha)
+_ui.barStroke.Transparency=1-(0.20*_alpha)
+_ui.barFill.BackgroundTransparency=1-_alpha
+_ui.barFill.Size=UDim2.new(_st.lastProg,0,1,0)
+
+_ui.orbWrap.Position=UDim2.new(_st.lastProg,0,0.5,0)
+local _orbPulse=0.88+0.16*math.sin(_elapsed*4.8)+_st.flash*0.5
+local _haloSz=math.floor(32*_orbPulse+0.5)
+_ui.orbHalo.Size=UDim2.new(0,_haloSz,0,_haloSz)
+_ui.orbHalo.ImageTransparency=1-(math.min(0.85,0.50+_st.flash)*_alpha)
+_ui.orbMid.ImageTransparency=1-(0.80*_alpha)
+_ui.orbCore.ImageTransparency=1-_alpha
+
+_ui.pctLbl.TextTransparency=1-_alpha
+_ui.statusLbl.TextTransparency=1-(0.92*_alpha)
+_ui.versionLbl.TextTransparency=1-(0.74*_alpha)
+_ui.timerLbl.TextTransparency=1-(0.70*_alpha)
 
 for _,br in ipairs(_brackets)do
-br.BackgroundTransparency=1-(0.56*_alpha)
+br.BackgroundTransparency=1-(math.min(0.95,0.52+_st.flash*0.8)*_alpha)
 end
 
 for bIdx,bar in ipairs(_eqBars)do
-local _wave=0.35+0.65*math.abs(math.sin(_elapsed*(2.1+bIdx*0.75)+bIdx*1.3))
-bar.Size=UDim2.new(0,2,0,math.floor(4+9*_wave))
-bar.BackgroundTransparency=1-(0.68*_alpha)
+local _wave=0.30+0.70*math.abs(math.sin(_elapsed*(2.4+bIdx*0.85)+bIdx*1.3))
+bar.Size=UDim2.new(0,2,0,math.floor(4+10*_wave+_st.quake*1.2))
+bar.BackgroundTransparency=1-(0.72*_alpha)
 end
 
-local _pct=math.floor(_lastProg*100+0.0001)
-if _pct~=_lastPct then
-_lastPct=_pct
-_pctLbl.Text=string.format('<font color="#A8B3C5">Loading</font>   <b><font color="#FFFFFF">%d%%</font></b>',_pct)
+local _pct=math.floor(_st.lastProg*100+0.0001)
+if _pct~=_st.lastPct then
+_st.lastPct=_pct
+_ui.pctLbl.Text=string.format('<font color="#A8B0BE">Loading</font>   <b><font color="#FFFFFF">%d%%</font></b>',_pct)
 end
 
 local _shownSec=math.min(math.floor(_elapsed),math.floor(_duration))
-_timerLbl.Text=string.format("LIMINAL  •  %02d:%02d / %02d:%02d",math.floor(_shownSec/60),_shownSec%60,math.floor(_duration/60),math.floor(_duration%60))
+_ui.timerLbl.Text=string.format("GODZILLA -1.0  •  %02d:%02d / %02d:%02d",math.floor(_shownSec/60),_shownSec%60,math.floor(_duration/60),math.floor(_duration%60))
 
-local _sIdx=_lastStageIdx
+local _sIdx=_st.lastStageIdx
 for k=#_stages,1,-1 do
-if _lastProg>=_stages[k][1]then
+if _st.lastProg>=_stages[k][1]then
 _sIdx=k
 break
 end
 end
-if _sIdx~=_lastStageIdx then
-_lastStageIdx=_sIdx
-_statusLbl.Text=string.format('<font color="%s">Status:</font>  <font color="#8E98A8">%s</font>',_accentHex,_stages[_sIdx][2])
+if _sIdx~=_st.lastStageIdx then
+_st.lastStageIdx=_sIdx
+_ui.statusLbl.Text=string.format('<font color="%s">STATUS:</font>  <font color="#949BA8">%s</font>',_accentHex,_stages[_sIdx][2])
 end
 
 local _cam=workspace.CurrentCamera
 local _vp=_cam and _cam.ViewportSize or _initVP
 local _vpX,_vpY=_vp.X,_vp.Y
-local _gust=math.sin(_elapsed*0.28)*14
+local _gust=math.sin(_elapsed*0.32)*18
 
+-- Animate Layered Volumetric Rolling Smoke
+for i=1,#_smokes do
+local sm=_smokes[i]
+sm.x=sm.x+(sm.spdX+_gust*0.25)*_dt
+sm.y=sm.y+sm.spdY*_dt
+sm.rot=sm.rot+sm.rotSpd*_dt
+
+local _marginX=sm.w*0.58
+if sm.spdX>0 and sm.x>_vpX+_marginX then
+sm.x=-_marginX
+elseif sm.spdX<0 and sm.x<-_marginX then
+sm.x=_vpX+_marginX
+end
+if sm.y<-sm.h*0.45 then
+sm.y=_vpY+sm.h*0.35
+sm.x=math.random()*(_vpX+300)-150
+end
+
+local _breathe=0.88+0.12*math.sin(_elapsed*sm.pulseFreq+sm.phase)
+local _curW=math.floor(sm.w*_breathe)
+local _curH=math.floor(sm.h*(0.92+0.08*math.cos(_elapsed*sm.pulseFreq+sm.phase)))
+sm.img.Size=UDim2.new(0,_curW,0,_curH)
+sm.img.Position=UDim2.new(0,sm.x,0,sm.y+math.sin(_elapsed*0.4+sm.phase)*10)
+sm.img.Rotation=sm.rot
+-- Smoke catches sinister backlight flashes on musical impacts!
+local _sVis=sm.baseVis*(0.78+0.22*_breathe+_st.flash*1.4)*_alpha
+sm.img.ImageTransparency=1-math.clamp(_sVis,0,0.58)
+end
+
+-- Animate 3-Layer Falling Ash-Snow
 for i=1,_snowCount do
 local f=_flakes[i]
 f.y=f.y+f.spd*_dt
-f.x=f.x+(f.drift+_gust*(f.tier*0.42))*_dt
+f.x=f.x+(f.drift+_gust*(f.tier*0.48))*_dt
 local _swayX=math.sin(_elapsed*f.freq+f.phase)*f.sway
 
 if f.y>_vpY+24 then
@@ -17156,7 +17431,7 @@ CreateWindow=nil,
 
 DefaultBackground="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/backgrounds/KurooBijiluGwPelintir.jpg",
 DefaultOpenIcon="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/icons/BijiLuGwPelintir-Photoroom.png",
-DefaultLoadingSound="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/sounds/kuroo_liminal_loading.mp3",
+DefaultLoadingSound="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/sounds/godzilla_minus_one_32s.mp3",
 
 CurrentInput=nil,
 }

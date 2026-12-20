@@ -51,3 +51,10 @@
   - **Tanpa Tombol Skip**: UI utama, Floating Open Icon, dan ToggleKey otomatis terkunci hingga loading 30 detik selesai lalu Window terbuka halus.
 - **30-Second Liminal Space Loading Sound**: Menambahkan folder `assets/sounds/` berisi audio ambient **Liminal Space** stereo 30 detik (`assets/sounds/kuroo_liminal_loading.mp3`), otomatis di-download & di-cache di `KurooUI/sounds/` pada executor lalu diputar tersinkronisasi dari awal hingga akhir loading dengan fade-in & fade-out halus.
 - **Auto-Cleanup Aman**: Re-execute atau `Unload()` saat loading masih berjalan otomatis menghentikan audio, memutus loop salju, dan membersihkan layar loading tanpa sisa.
+
+## [v1.3.1] - Godzilla Minus One (-1.0) Loading Screen Overhaul & 32s Audio
+- **Audio Loading Godzilla Minus One (32 Detik)**: Mengganti audio loading default menjadi potongan 32 detik **Godzilla Suite II (`Godzilla -1.0`)** di `assets/sounds/godzilla_minus_one_32s.mp3` (dengan smooth fade-out di 2 detik terakhir) dan memperbarui durasi loading screen menjadi **32 detik** (tetap tanpa tombol skip).
+- **Tipografi Gaya Godzilla -1.0**: Judul monumental **`KUROO`** menggunakan `Oswald Heavy` (tinggi, padat, metalik dengan stroke gelap), subjudul `RomanAntique Bold`, dan readout/status menggunakan `SpecialElite` bernuansa pasca-perang.
+- **Latar Lebih Menegangkan & Efek Asap Bergulung**:
+  - Menambahkan **2 lapisan asap volumetrik bergulung** (*Back* & *Front wispy curtains*) yang bergerak berlawanan arah dan menyala redup mengikuti cahaya latar.
+  - Menambahkan cahaya abyssal merah/biru dari horizon bawah, vignette gelap melingkupi layar, serta **impact flash & micro-tremor** yang tersinkronisasi dengan hentakan orkestra *Godzilla Suite II*.
