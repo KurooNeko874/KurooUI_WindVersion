@@ -43,3 +43,11 @@
 ## [v1.2.2] - CMatrix Theme Transition & Theme Icon Fade-In/Fade-Out
 - **CMatrix Falling Animation**: Saat mengganti tema via `KurooUI:SetTheme(...)`, seluruh isi Window digelapkan hingga hitam pekat (`#030305`) dengan animasi hujan karakter **CMatrix** berwarna sesuai aksen tema tujuan (`#E60012` untuk `Persona5`, `#6EA8DC` untuk `DeathNote`).
 - **Center Theme Icon Fade-In / Fade-Out**: Menampilkan ikon bulat tema tujuan (`L_Icon.png` / `BijiLuGwPelintir-Photoroom.png`) di tengah layar lengkap dengan ring gradient, animasi **fade-in + scale-in** saat pergantian berlangsung, dan **fade-out** halus saat pergantian selesai.
+
+## [v1.3.0] - Full-Screen Snow Loading Screen & 30s Liminal Space Audio
+- **Full-Screen Black Snow Loading Screen**: Saat UI pertama kali dimuat via `KurooUI:CreateWindow(...)`, layar hitam penuh (`#030306`) tampil terlebih dahulu selama **30 detik** tanpa tombol skip, lengkap dengan:
+  - **Animasi Salju 3-Layer Parallax** (jauh, menengah, dan bokeh depan) dengan ayunan angin halus yang responsif untuk PC & Mobile.
+  - **Eclipse Halo Ring** berputar lembut di belakang judul besar **`KUROO`**, sudut bracket HUD di 4 penjuru layar, progress bar bercahaya dengan **orb glow** di ujung fill, persentase `Loading 0% → 100%`, serta status pemuatan dinamis.
+  - **Tanpa Tombol Skip**: UI utama, Floating Open Icon, dan ToggleKey otomatis terkunci hingga loading 30 detik selesai lalu Window terbuka halus.
+- **30-Second Liminal Space Loading Sound**: Menambahkan folder `assets/sounds/` berisi audio ambient **Liminal Space** stereo 30 detik (`assets/sounds/kuroo_liminal_loading.mp3`), otomatis di-download & di-cache di `KurooUI/sounds/` pada executor lalu diputar tersinkronisasi dari awal hingga akhir loading dengan fade-in & fade-out halus.
+- **Auto-Cleanup Aman**: Re-execute atau `Unload()` saat loading masih berjalan otomatis menghentikan audio, memutus loop salju, dan membersihkan layar loading tanpa sisa.

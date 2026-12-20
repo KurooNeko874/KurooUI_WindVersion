@@ -4015,6 +4015,7 @@ Name="Persona5",
 
 DefaultBackground="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/backgrounds/KurooBijiluGwPelintir.jpg",
 DefaultOpenIcon="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/icons/BijiLuGwPelintir-Photoroom.png",
+DefaultLoadingSound="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/sounds/kuroo_liminal_loading.mp3",
 OpenButtonStrokeStart=Color3.fromHex"#E60012",
 OpenButtonStrokeEnd=Color3.fromHex"#FF2A3A",
 PowerButton=Color3.fromHex"#E60012",
@@ -13323,6 +13324,8 @@ _UserConnections={},
 _UnloadCallbacks={},
 _Unloaded=false,
 _IsBindingToggleKey=false,
+_IsLoading=false,
+_LoadingCleanup=nil,
 
 Gap=5,
 
@@ -15017,7 +15020,7 @@ end
 end
 
 function aw.Open(C)
-if aw.Destroyed then
+if aw.Destroyed or aw._IsLoading then
 return
 end
 if av.WindUI and av.WindUI.DropdownGui then
@@ -15122,6 +15125,11 @@ if aw._Unloaded then
 return
 end
 aw._Unloaded=true
+aw._IsLoading=false
+if aw._LoadingCleanup then
+pcall(aw._LoadingCleanup)
+aw._LoadingCleanup=nil
+end
 
 for _,el in next,aw.AllElements do
 if type(el)=="table"and el.__type=="Toggle"and el.Value==true and type(el.Set)=="function"then
@@ -15436,7 +15444,7 @@ end)
 end
 
 an.AddSignal(af.InputBegan,function(C,F)
-if F or aw._IsBindingToggleKey then
+if F or aw._IsLoading or aw._IsBindingToggleKey then
 return
 end
 
@@ -15447,10 +15455,893 @@ end
 end
 end)
 
-task.spawn(function()
+function aw._RunStartupLoadingScreen(self,cfg,onComplete)
+local _aborted=false
+local _finished=false
+local _stepConn=nil
+local _vpConn=nil
+local _sound=nil
+local _gui=nil
 
+local function _cleanupAll()
+_aborted=true
+if _stepConn then
+pcall(function()_stepConn:Disconnect()end)
+_stepConn=nil
+end
+if _vpConn then
+pcall(function()_vpConn:Disconnect()end)
+_vpConn=nil
+end
+if _sound then
+pcall(function()
+_sound:Stop()
+_sound:Destroy()
+end)
+_sound=nil
+end
+if _gui then
+pcall(function()_gui:Destroy()end)
+_gui=nil
+end
+end
+aw._LoadingCleanup=_cleanupAll
+
+local _cfg=(type(cfg)=="table")and cfg or{}
+local _duration=math.max(1,tonumber(_cfg.Duration)or 30)
+local _titleText=tostring(_cfg.Title or"KUROO")
+local _theme=(av.WindUI and av.WindUI.Theme)or{}
+local _themeName=tostring(_theme.Name or"Persona5")
+local _subtitleText=tostring(_cfg.Subtitle or((_themeName=="DeathNote")and"L EDITION  •  LIMINAL INTERFACE"or"LIMINAL INTERFACE  •  EXECUTOR EDITION"))
+local _versionText=tostring(_cfg.VersionText or"v1.3.0  •  KurooUI")
+local _volume=math.clamp(tonumber(_cfg.Volume)or 0.72,0,2)
+local _snowCount=math.clamp(math.floor(tonumber(_cfg.SnowCount)or(aw.IsMobile and 56 or 84)),16,140)
+
+local _accentCol
+if typeof(_cfg.AccentColor)=="Color3"then
+_accentCol=_cfg.AccentColor
+elseif typeof(_cfg.AccentColor)=="string"then
+local _okC,_c=pcall(Color3.fromHex,_cfg.AccentColor)
+_accentCol=_okC and _c or Color3.fromHex"#E60012"
+elseif _themeName=="DeathNote"then
+_accentCol=Color3.fromHex"#6EA8DC"
+else
+_accentCol=_theme.Accent or Color3.fromHex"#E60012"
+end
+local _accentGlow=_accentCol:Lerp(Color3.fromRGB(255,255,255),0.42)
+local _bracketCol=_accentCol:Lerp(Color3.fromRGB(226,232,240),0.68)
+
+local function _toHex(c)
+return string.format("#%02X%02X%02X",math.floor(c.R*255+0.5),math.floor(c.G*255+0.5),math.floor(c.B*255+0.5))
+end
+local _accentHex=_toHex(_accentGlow)
+
+local _soundSpec
+if _cfg.Sound~=nil then
+_soundSpec=_cfg.Sound
+else
+_soundSpec=(av.WindUI and av.WindUI.DefaultLoadingSound)or"https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/sounds/kuroo_liminal_loading.mp3"
+end
+
+local function _mk(cls,props,children)
+local obj=Instance.new(cls)
+if props then
+for k,v in next,props do
+pcall(function()obj[k]=v end)
+end
+end
+if children then
+for _,ch in ipairs(children)do
+if ch then ch.Parent=obj end
+end
+end
+return obj
+end
+
+local _guiParent=(av.WindUI and av.WindUI.ScreenGui and av.WindUI.ScreenGui.Parent)
+or(gethui and gethui())
+or(ai:IsStudio()and ak.LocalPlayer:WaitForChild"PlayerGui"or(aa(game:GetService"CoreGui")or ak.LocalPlayer:WaitForChild"PlayerGui"))
+
+_gui=_mk("ScreenGui",{
+Name="KurooUI/LoadingScreen",
+IgnoreGuiInset=true,
+ScreenInsets="None",
+ResetOnSpawn=false,
+DisplayOrder=2147483640,
+ZIndexBehavior="Sibling",
+Parent=_guiParent,
+})
+pcall(function()
+local _prot=protectgui or(syn and syn.protect_gui)
+if _prot then _prot(_gui)end
+end)
+
+local _root=_mk("Frame",{
+Name="Backdrop",
+Size=UDim2.new(1,0,1,0),
+BackgroundColor3=Color3.fromHex"#030306",
+BackgroundTransparency=1,
+BorderSizePixel=0,
+ClipsDescendants=true,
+Active=true,
+ZIndex=1,
+Parent=_gui,
+},{
+_mk("UIGradient",{
+Rotation=90,
+Color=ColorSequence.new{
+ColorSequenceKeypoint.new(0,Color3.fromHex"#020204"),
+ColorSequenceKeypoint.new(0.52,Color3.fromHex"#08090F"),
+ColorSequenceKeypoint.new(1,Color3.fromHex"#020205"),
+},
+}),
+})
+
+local _aura=_mk("ImageLabel",{
+Name="CenterAura",
+Size=UDim2.new(0,740,0,740),
+Position=UDim2.new(0.5,0,0.46,0),
+AnchorPoint=Vector2.new(0.5,0.5),
+BackgroundTransparency=1,
+Image="rbxassetid://8992230677",
+ImageColor3=_accentCol,
+ImageTransparency=1,
+ZIndex=2,
+Parent=_root,
+})
+
+local _snowBack=_mk("Frame",{
+Name="SnowLayerBack",
+Size=UDim2.new(1,0,1,0),
+BackgroundTransparency=1,
+ClipsDescendants=true,
+ZIndex=3,
+Parent=_root,
+})
+
+local _snowFront=_mk("Frame",{
+Name="SnowLayerFront",
+Size=UDim2.new(1,0,1,0),
+BackgroundTransparency=1,
+ClipsDescendants=true,
+ZIndex=14,
+Parent=_root,
+})
+
+local _brackets={}
+local function _makeBracket(name,pos,anc,hPos,hAnc,vPos,vAnc)
+local _wrap=_mk("Frame",{
+Name=name,
+Size=UDim2.new(0,28,0,28),
+Position=pos,
+AnchorPoint=anc,
+BackgroundTransparency=1,
+ZIndex=5,
+Parent=_root,
+})
+local _h=_mk("Frame",{
+Size=UDim2.new(1,0,0,2),
+Position=hPos,
+AnchorPoint=hAnc,
+BackgroundColor3=_bracketCol,
+BackgroundTransparency=1,
+BorderSizePixel=0,
+ZIndex=5,
+Parent=_wrap,
+})
+local _v=_mk("Frame",{
+Size=UDim2.new(0,2,1,0),
+Position=vPos,
+AnchorPoint=vAnc,
+BackgroundColor3=_bracketCol,
+BackgroundTransparency=1,
+BorderSizePixel=0,
+ZIndex=5,
+Parent=_wrap,
+})
+table.insert(_brackets,_h)
+table.insert(_brackets,_v)
+end
+_makeBracket("CornerTL",UDim2.new(0,26,0,26),Vector2.new(0,0),UDim2.new(0,0,0,0),Vector2.new(0,0),UDim2.new(0,0,0,0),Vector2.new(0,0))
+_makeBracket("CornerTR",UDim2.new(1,-26,0,26),Vector2.new(1,0),UDim2.new(0,0,0,0),Vector2.new(0,0),UDim2.new(1,0,0,0),Vector2.new(1,0))
+_makeBracket("CornerBL",UDim2.new(0,26,1,-26),Vector2.new(0,1),UDim2.new(0,0,1,0),Vector2.new(0,1),UDim2.new(0,0,0,0),Vector2.new(0,0))
+_makeBracket("CornerBR",UDim2.new(1,-26,1,-26),Vector2.new(1,1),UDim2.new(0,0,1,0),Vector2.new(0,1),UDim2.new(1,0,0,0),Vector2.new(1,0))
+
+local _versionLbl=_mk("TextLabel",{
+Name="VersionTag",
+Size=UDim2.new(0,220,0,18),
+Position=UDim2.new(0,40,1,-36),
+AnchorPoint=Vector2.new(0,1),
+BackgroundTransparency=1,
+Font=Enum.Font.Code,
+TextSize=12,
+Text=_versionText,
+TextColor3=Color3.fromHex"#94A3B8",
+TextTransparency=1,
+TextXAlignment=Enum.TextXAlignment.Left,
+ZIndex=6,
+Parent=_root,
+})
+
+local _audioRow=_mk("Frame",{
+Name="AudioReadout",
+Size=UDim2.new(0,220,0,18),
+Position=UDim2.new(1,-40,1,-36),
+AnchorPoint=Vector2.new(1,1),
+BackgroundTransparency=1,
+ZIndex=6,
+Parent=_root,
+})
+local _timerLbl=_mk("TextLabel",{
+Name="Timer",
+Size=UDim2.new(1,-22,1,0),
+Position=UDim2.new(0,0,0,0),
+BackgroundTransparency=1,
+Font=Enum.Font.Code,
+TextSize=11,
+Text=string.format("LIMINAL  •  00:00 / %02d:%02d",math.floor(_duration/60),math.floor(_duration%60)),
+TextColor3=Color3.fromHex"#94A3B8",
+TextTransparency=1,
+TextXAlignment=Enum.TextXAlignment.Right,
+ZIndex=6,
+Parent=_audioRow,
+})
+local _eqBars={}
+for bIdx=1,3 do
+local _bar=_mk("Frame",{
+Name="Eq"..bIdx,
+Size=UDim2.new(0,2,0,6),
+Position=UDim2.new(1,-16+(bIdx-1)*5,0.5,0),
+AnchorPoint=Vector2.new(0,0.5),
+BackgroundColor3=_accentGlow,
+BackgroundTransparency=1,
+BorderSizePixel=0,
+ZIndex=6,
+Parent=_audioRow,
+},{
+_mk("UICorner",{CornerRadius=UDim.new(1,0)}),
+})
+_eqBars[bIdx]=_bar
+end
+
+local _stageScale=_mk("UIScale",{Scale=1})
+local _stage=_mk("Frame",{
+Name="CenterStage",
+Size=UDim2.new(0,560,0,330),
+Position=UDim2.new(0.5,0,0.5,0),
+AnchorPoint=Vector2.new(0.5,0.5),
+BackgroundTransparency=1,
+ZIndex=8,
+Parent=_root,
+},{_stageScale})
+
+local function _updateStageScale()
+local _cam=workspace.CurrentCamera
+local _vp=_cam and _cam.ViewportSize or Vector2.new(1280,720)
+local _s=math.min(_vp.X/680,_vp.Y/420)
+_stageScale.Scale=math.clamp(_s,0.55,1.06)
+end
+_updateStageScale()
+if workspace.CurrentCamera then
+_vpConn=workspace.CurrentCamera:GetPropertyChangedSignal"ViewportSize":Connect(_updateStageScale)
+end
+
+local _ringGrad=_mk("UIGradient",{
+Rotation=-90,
+Color=ColorSequence.new{
+ColorSequenceKeypoint.new(0,Color3.fromRGB(255,255,255)),
+ColorSequenceKeypoint.new(0.45,_accentGlow),
+ColorSequenceKeypoint.new(1,_accentCol),
+},
+Transparency=NumberSequence.new{
+NumberSequenceKeypoint.new(0,0.04),
+NumberSequenceKeypoint.new(0.45,0.48),
+NumberSequenceKeypoint.new(0.82,0.92),
+NumberSequenceKeypoint.new(1,1),
+},
+})
+local _ringStroke=_mk("UIStroke",{
+Thickness=2.2,
+Color=Color3.fromRGB(255,255,255),
+Transparency=1,
+ApplyStrokeMode=Enum.ApplyStrokeMode.Border,
+},{_ringGrad})
+local _ringMain=_mk("Frame",{
+Name="EclipseRing",
+Size=UDim2.new(0,256,0,256),
+Position=UDim2.new(0.5,0,0.37,0),
+AnchorPoint=Vector2.new(0.5,0.5),
+BackgroundTransparency=1,
+ZIndex=8,
+Parent=_stage,
+},{
+_mk("UICorner",{CornerRadius=UDim.new(1,0)}),
+_ringStroke,
+})
+
+local _ringBloomGrad=_mk("UIGradient",{
+Rotation=-90,
+Color=ColorSequence.new(_accentGlow,_accentCol),
+Transparency=NumberSequence.new{
+NumberSequenceKeypoint.new(0,0.2),
+NumberSequenceKeypoint.new(0.55,0.72),
+NumberSequenceKeypoint.new(1,1),
+},
+})
+local _ringBloomStroke=_mk("UIStroke",{
+Thickness=7,
+Color=_accentCol,
+Transparency=1,
+ApplyStrokeMode=Enum.ApplyStrokeMode.Border,
+},{_ringBloomGrad})
+local _ringBloom=_mk("Frame",{
+Name="EclipseBloom",
+Size=UDim2.new(0,268,0,268),
+Position=UDim2.new(0.5,0,0.37,0),
+AnchorPoint=Vector2.new(0.5,0.5),
+BackgroundTransparency=1,
+ZIndex=7,
+Parent=_stage,
+},{
+_mk("UICorner",{CornerRadius=UDim.new(1,0)}),
+_ringBloomStroke,
+})
+
+local _titleGlow=_mk("TextLabel",{
+Name="TitleGlow",
+Size=UDim2.new(1,0,0,76),
+Position=UDim2.new(0.5,0,0.36,2),
+AnchorPoint=Vector2.new(0.5,0.5),
+BackgroundTransparency=1,
+Text=_titleText,
+FontFace=Font.new(an.Font,Enum.FontWeight.Heavy),
+TextSize=70,
+TextColor3=_accentCol,
+TextTransparency=1,
+ZIndex=9,
+Parent=_stage,
+})
+
+local _titleLbl=_mk("TextLabel",{
+Name="Title",
+Size=UDim2.new(1,0,0,76),
+Position=UDim2.new(0.5,0,0.36,0),
+AnchorPoint=Vector2.new(0.5,0.5),
+BackgroundTransparency=1,
+Text=_titleText,
+FontFace=Font.new(an.Font,Enum.FontWeight.Heavy),
+TextSize=66,
+TextColor3=Color3.fromRGB(255,255,255),
+TextTransparency=1,
+ZIndex=10,
+Parent=_stage,
+},{
+_mk("UIGradient",{
+Rotation=90,
+Color=ColorSequence.new{
+ColorSequenceKeypoint.new(0,Color3.fromRGB(255,255,255)),
+ColorSequenceKeypoint.new(0.62,Color3.fromHex"#E8EEF8"),
+ColorSequenceKeypoint.new(1,_accentGlow),
+},
+}),
+})
+
+local _subLbl=_mk("TextLabel",{
+Name="Subtitle",
+Size=UDim2.new(1,0,0,20),
+Position=UDim2.new(0.5,0,0.52,0),
+AnchorPoint=Vector2.new(0.5,0.5),
+BackgroundTransparency=1,
+Text=_subtitleText,
+FontFace=Font.new(an.Font,Enum.FontWeight.Medium),
+TextSize=12,
+TextColor3=Color3.fromHex"#B8C4D4",
+TextTransparency=1,
+ZIndex=10,
+Parent=_stage,
+})
+
+local _barStroke=_mk("UIStroke",{
+Thickness=1,
+Color=Color3.fromRGB(255,255,255),
+Transparency=1,
+ApplyStrokeMode=Enum.ApplyStrokeMode.Border,
+})
+local _barTrack=_mk("Frame",{
+Name="ProgressTrack",
+Size=UDim2.new(0,440,0,8),
+Position=UDim2.new(0.5,0,0.66,0),
+AnchorPoint=Vector2.new(0.5,0.5),
+BackgroundColor3=Color3.fromHex"#11131B",
+BackgroundTransparency=1,
+BorderSizePixel=0,
+ZIndex=10,
+Parent=_stage,
+},{
+_mk("UICorner",{CornerRadius=UDim.new(1,0)}),
+_barStroke,
+})
+
+local _barFill=_mk("Frame",{
+Name="Fill",
+Size=UDim2.new(0,0,1,0),
+Position=UDim2.new(0,0,0,0),
+BackgroundColor3=Color3.fromRGB(255,255,255),
+BackgroundTransparency=1,
+BorderSizePixel=0,
+ZIndex=11,
+Parent=_barTrack,
+},{
+_mk("UICorner",{CornerRadius=UDim.new(1,0)}),
+_mk("UIGradient",{
+Color=ColorSequence.new{
+ColorSequenceKeypoint.new(0,_accentCol),
+ColorSequenceKeypoint.new(0.65,_accentGlow),
+ColorSequenceKeypoint.new(1,Color3.fromRGB(255,255,255)),
+},
+}),
+})
+
+local _orbWrap=_mk("Frame",{
+Name="ProgressOrb",
+Size=UDim2.new(0,32,0,32),
+Position=UDim2.new(0,0,0.5,0),
+AnchorPoint=Vector2.new(0.5,0.5),
+BackgroundTransparency=1,
+ZIndex=12,
+Parent=_barTrack,
+})
+local _orbHalo=_mk("ImageLabel",{
+Size=UDim2.new(1,0,1,0),
+Position=UDim2.new(0.5,0,0.5,0),
+AnchorPoint=Vector2.new(0.5,0.5),
+BackgroundTransparency=1,
+Image="rbxassetid://111665032676235",
+ImageColor3=_accentGlow,
+ImageTransparency=1,
+ZIndex=12,
+Parent=_orbWrap,
+})
+local _orbMid=_mk("ImageLabel",{
+Size=UDim2.new(0,18,0,18),
+Position=UDim2.new(0.5,0,0.5,0),
+AnchorPoint=Vector2.new(0.5,0.5),
+BackgroundTransparency=1,
+Image="rbxassetid://111665032676235",
+ImageColor3=Color3.fromRGB(255,255,255),
+ImageTransparency=1,
+ZIndex=13,
+Parent=_orbWrap,
+})
+local _orbCore=_mk("ImageLabel",{
+Size=UDim2.new(0,10,0,10),
+Position=UDim2.new(0.5,0,0.5,0),
+AnchorPoint=Vector2.new(0.5,0.5),
+BackgroundTransparency=1,
+Image="rbxassetid://111665032676235",
+ImageColor3=Color3.fromRGB(255,255,255),
+ImageTransparency=1,
+ZIndex=13,
+Parent=_orbWrap,
+})
+
+local _pctLbl=_mk("TextLabel",{
+Name="Percentage",
+Size=UDim2.new(1,0,0,22),
+Position=UDim2.new(0.5,0,0.76,0),
+AnchorPoint=Vector2.new(0.5,0.5),
+BackgroundTransparency=1,
+RichText=true,
+Text='<font color="#A8B3C5">Loading</font>   <b><font color="#FFFFFF">0%</font></b>',
+FontFace=Font.new(an.Font,Enum.FontWeight.SemiBold),
+TextSize=15,
+TextColor3=Color3.fromRGB(255,255,255),
+TextTransparency=1,
+ZIndex=10,
+Parent=_stage,
+})
+
+local _statusLbl=_mk("TextLabel",{
+Name="Status",
+Size=UDim2.new(1,0,0,20),
+Position=UDim2.new(0.5,0,0.86,0),
+AnchorPoint=Vector2.new(0.5,0.5),
+BackgroundTransparency=1,
+RichText=true,
+Text=string.format('<font color="%s">Status:</font>  <font color="#8E98A8">Initializing KurooUI core environment...</font>',_accentHex),
+FontFace=Font.new(an.Font,Enum.FontWeight.Regular),
+TextSize=13,
+TextColor3=Color3.fromHex"#94A3B8",
+TextTransparency=1,
+ZIndex=10,
+Parent=_stage,
+})
+
+local _stages={
+{0.00,"Initializing KurooUI core environment..."},
+{0.15,"Synchronizing visual shaders & snow particles..."},
+{0.31,"Resonating liminal audio channel..."},
+{0.48,"Mounting interface modules & theme engine..."},
+{0.65,"Binding auto-cleanup & input handlers..."},
+{0.83,"Calibrating responsive viewport layout..."},
+{0.96,"Finalizing KurooUI workspace..."},
+{1.00,"Ready. Launching interface..."},
+}
+
+local _flakes={}
+local _initVP=(workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize)or Vector2.new(1280,720)
+local _farCut=math.floor(_snowCount*0.38)
+local _midCut=math.floor(_snowCount*0.80)
+for idx=1,_snowCount do
+local _tier=(idx<=_farCut)and 1 or((idx<=_midCut)and 2 or 3)
+local _sz,_spd,_baseTr,_sway,_freq,_parent,_col
+if _tier==1 then
+_sz=2+math.random()*1.6
+_spd=22+math.random()*18
+_baseTr=0.50+math.random()*0.26
+_sway=7+math.random()*9
+_freq=0.45+math.random()*0.65
+_parent=_snowBack
+_col=Color3.fromHex"#DCE8FF"
+elseif _tier==2 then
+_sz=4+math.random()*2.6
+_spd=46+math.random()*32
+_baseTr=0.14+math.random()*0.26
+_sway=14+math.random()*14
+_freq=0.60+math.random()*0.80
+_parent=_snowBack
+_col=Color3.fromRGB(255,255,255)
+else
+_sz=9+math.random()*5
+_spd=78+math.random()*44
+_baseTr=0.64+math.random()*0.18
+_sway=22+math.random()*20
+_freq=0.50+math.random()*0.70
+_parent=_snowFront
+_col=Color3.fromRGB(255,255,255)
+end
+
+local _img=_mk("ImageLabel",{
+Name="Flake"..idx,
+Size=UDim2.new(0,_sz,0,_sz),
+AnchorPoint=Vector2.new(0.5,0.5),
+BackgroundTransparency=1,
+Image="rbxassetid://111665032676235",
+ImageColor3=_col,
+ImageTransparency=1,
+ZIndex=(_tier==3)and 14 or 3,
+Parent=_parent,
+})
+
+local _core=nil
+if _tier==3 then
+_core=_mk("ImageLabel",{
+Size=UDim2.new(0.42,0,0.42,0),
+Position=UDim2.new(0.5,0,0.5,0),
+AnchorPoint=Vector2.new(0.5,0.5),
+BackgroundTransparency=1,
+Image="rbxassetid://111665032676235",
+ImageColor3=Color3.fromRGB(255,255,255),
+ImageTransparency=1,
+ZIndex=15,
+Parent=_img,
+})
+end
+
+local _x0=math.random()*(_initVP.X+80)-40
+local _y0=math.random()*(_initVP.Y+60)-30
+_img.Position=UDim2.new(0,_x0,0,_y0)
+
+_flakes[idx]={
+img=_img,
+core=_core,
+tier=_tier,
+x=_x0,
+y=_y0,
+sz=_sz,
+spd=_spd,
+baseTr=_baseTr,
+sway=_sway,
+freq=_freq,
+phase=math.random()*math.pi*2,
+twinkle=0.5+math.random()*1.4,
+drift=4+math.random()*14,
+}
+end
+
+local _tStart=os.clock()
+
+local function _getAudioExt(u)
+if typeof(u)~="string"then return".mp3"end
+local _clean=u:match"^([^?#]+)"or u
+local _ext=_clean:match"%.([%w]+)$"
+if _ext then
+_ext=_ext:lower()
+if _ext=="mp3"or _ext=="ogg"or _ext=="wav"or _ext=="flac"then
+return".".._ext
+end
+end
+return".mp3"
+end
+
+local function _resolveLoadingSound(spec)
+if spec==false or spec==nil or spec==""then return nil end
+if typeof(spec)=="number"then
+return"rbxassetid://"..tostring(spec)
+end
+if typeof(spec)~="string"then return nil end
+if string.match(spec,"^rbxassetid://")then
+return spec
+end
+if string.match(spec,"^%d+$")then
+return"rbxassetid://"..spec
+end
+if getcustomasset and isfile then
+if isfile(spec)then
+local _ok,_a=pcall(getcustomasset,spec)
+if _ok and _a then return _a end
+end
+local _localInDir="KurooUI/sounds/"..spec
+if isfile(_localInDir)then
+local _ok,_a=pcall(getcustomasset,_localInDir)
+if _ok and _a then return _a end
+end
+end
+if string.match(spec,"^https?://.+")and getcustomasset and writefile and isfile then
+if makefolder and isfolder then
+if not isfolder"KurooUI"then pcall(makefolder,"KurooUI")end
+if not isfolder"KurooUI/sounds"then pcall(makefolder,"KurooUI/sounds")end
+end
+local _fname=an.SanitizeFilename(spec).._getAudioExt(spec)
+local _path="KurooUI/sounds/".._fname
+local _cached=false
+if isfile(_path)and readfile then
+local _okR,_bytes=pcall(readfile,_path)
+if _okR and type(_bytes)=="string"and#_bytes>1024 then
+_cached=true
+end
+end
+if not _cached then
+pcall(function()
+local _body=nil
+if game.HttpGet then
+local _okH,_res=pcall(function()return game:HttpGet(spec)end)
+if _okH and type(_res)=="string"and#_res>1024 then
+_body=_res
+end
+end
+if not _body then
+local _req=an.Request or request or http_request or(syn and syn.request)
+if _req then
+local _okQ,_res=pcall(function()
+return _req{Url=spec,Method="GET",Headers={["User-Agent"]="Roblox/Exploit"}}
+end)
+if _okQ and type(_res)=="table"and type(_res.Body)=="string"and#_res.Body>1024 then
+_body=_res.Body
+end
+end
+end
+if _body and#_body>1024 then
+writefile(_path,_body)
+end
+end)
+end
+if isfile(_path)then
+local _okA,_asset=pcall(getcustomasset,_path)
+if _okA and _asset then
+return _asset
+end
+end
+end
+return nil
+end
+
+task.spawn(function()
+if _aborted or _finished then return end
+local _soundAsset=_resolveLoadingSound(_soundSpec)
+if _aborted or _finished or not _soundAsset or _soundAsset==""then return end
+
+local _okS,_sndSvc=pcall(function()return aa(game:GetService"SoundService")end)
+local _sndParent=(_okS and _sndSvc)or _gui
+if not _sndParent or _aborted or _finished then return end
+
+_sound=_mk("Sound",{
+Name="KurooUI_LiminalLoading",
+SoundId=_soundAsset,
+Volume=0,
+Looped=false,
+PlaybackSpeed=1,
+Parent=_sndParent,
+})
+pcall(function()_sound:Play()end)
+
+local _waitT=0
+while not _aborted and not _finished and _sound and _sound.Parent and _waitT<1.5 do
+if _sound.IsLoaded or _sound.TimeLength>0 then
+break
+end
+task.wait(0.05)
+_waitT=_waitT+0.05
+end
+
+if _aborted or _finished or not _sound or not _sound.Parent then return end
+
+local _elNow=os.clock()-_tStart
+local _tLen=_sound.TimeLength
+if _tLen>1 and _duration>_tLen+1.5 then
+_sound.Looped=true
+end
+if _elNow>0.18 and _elNow<_duration-0.8 then
+if _tLen<=0 or _elNow<_tLen-0.4 then
+pcall(function()_sound.TimePosition=_elNow end)
+end
+end
+if not _sound.IsPlaying then
+pcall(function()_sound:Play()end)
+end
+pcall(function()
+ap(_sound,0.65,{Volume=_volume},Enum.EasingStyle.Sine,Enum.EasingDirection.Out):Play()
+end)
+end)
+
+local _lastProg=0
+local _lastPct=-1
+local _lastStageIdx=1
+local _fadeInDur=0.65
+local _holdDur=0.35
+local _fadeOutDur=0.80
+local _soundFading=false
+
+local _rs=aa(game:GetService"RunService")
+_stepConn=_rs.RenderStepped:Connect(function(dt)
+if _aborted or not _gui or not _gui.Parent then
+_cleanupAll()
+return
+end
+
+local _dt=math.min(dt,0.05)
+local _now=os.clock()
+local _elapsed=_now-_tStart
+
+local _alpha=1
+if _elapsed<_fadeInDur then
+local _k=_elapsed/_fadeInDur
+_alpha=_k*_k*(3-2*_k)
+elseif _elapsed>=_duration+_holdDur then
+local _outT=(_elapsed-(_duration+_holdDur))/_fadeOutDur
+if _outT>=1 then
+_finished=true
+_cleanupAll()
+aw._LoadingCleanup=nil
+if onComplete then
+task.spawn(onComplete)
+end
+return
+end
+if not _soundFading and _sound and _sound.Parent then
+_soundFading=true
+pcall(function()
+ap(_sound,_fadeOutDur*0.85,{Volume=0},Enum.EasingStyle.Sine,Enum.EasingDirection.In):Play()
+end)
+end
+local _inv=1-_outT
+_alpha=_inv*_inv*(3-2*_inv)
+end
+
+local _u=math.clamp(_elapsed/_duration,0,1)
+local _organic=math.clamp(_u+0.012*math.sin(_u*math.pi*5)*(1-_u),0,1)
+if _u>=1 then _organic=1 end
+if _organic>_lastProg then _lastProg=_organic end
+
+_root.BackgroundTransparency=1-_alpha
+_aura.ImageTransparency=1-(0.15*_alpha*(0.88+0.12*math.sin(_elapsed*1.1)))
+
+_ringGrad.Rotation=-90+(_elapsed*18)%360
+_ringBloomGrad.Rotation=_ringGrad.Rotation
+_ringStroke.Transparency=1-(0.86*_alpha)
+_ringBloomStroke.Transparency=1-(0.24*_alpha*(0.85+0.15*math.sin(_elapsed*1.6)))
+
+_titleLbl.TextTransparency=1-_alpha
+_titleGlow.TextTransparency=1-(0.28*_alpha*(0.82+0.18*math.sin(_elapsed*1.8)))
+_subLbl.TextTransparency=1-(0.86*_alpha)
+
+_barTrack.BackgroundTransparency=1-(0.85*_alpha)
+_barStroke.Transparency=1-(0.18*_alpha)
+_barFill.BackgroundTransparency=1-_alpha
+_barFill.Size=UDim2.new(_lastProg,0,1,0)
+
+_orbWrap.Position=UDim2.new(_lastProg,0,0.5,0)
+local _orbPulse=0.88+0.12*math.sin(_elapsed*4.2)
+local _haloSz=math.floor(30*_orbPulse+0.5)
+_orbHalo.Size=UDim2.new(0,_haloSz,0,_haloSz)
+_orbHalo.ImageTransparency=1-(0.48*_alpha)
+_orbMid.ImageTransparency=1-(0.78*_alpha)
+_orbCore.ImageTransparency=1-_alpha
+
+_pctLbl.TextTransparency=1-_alpha
+_statusLbl.TextTransparency=1-(0.92*_alpha)
+_versionLbl.TextTransparency=1-(0.72*_alpha)
+_timerLbl.TextTransparency=1-(0.68*_alpha)
+
+for _,br in ipairs(_brackets)do
+br.BackgroundTransparency=1-(0.56*_alpha)
+end
+
+for bIdx,bar in ipairs(_eqBars)do
+local _wave=0.35+0.65*math.abs(math.sin(_elapsed*(2.1+bIdx*0.75)+bIdx*1.3))
+bar.Size=UDim2.new(0,2,0,math.floor(4+9*_wave))
+bar.BackgroundTransparency=1-(0.68*_alpha)
+end
+
+local _pct=math.floor(_lastProg*100+0.0001)
+if _pct~=_lastPct then
+_lastPct=_pct
+_pctLbl.Text=string.format('<font color="#A8B3C5">Loading</font>   <b><font color="#FFFFFF">%d%%</font></b>',_pct)
+end
+
+local _shownSec=math.min(math.floor(_elapsed),math.floor(_duration))
+_timerLbl.Text=string.format("LIMINAL  •  %02d:%02d / %02d:%02d",math.floor(_shownSec/60),_shownSec%60,math.floor(_duration/60),math.floor(_duration%60))
+
+local _sIdx=_lastStageIdx
+for k=#_stages,1,-1 do
+if _lastProg>=_stages[k][1]then
+_sIdx=k
+break
+end
+end
+if _sIdx~=_lastStageIdx then
+_lastStageIdx=_sIdx
+_statusLbl.Text=string.format('<font color="%s">Status:</font>  <font color="#8E98A8">%s</font>',_accentHex,_stages[_sIdx][2])
+end
+
+local _cam=workspace.CurrentCamera
+local _vp=_cam and _cam.ViewportSize or _initVP
+local _vpX,_vpY=_vp.X,_vp.Y
+local _gust=math.sin(_elapsed*0.28)*14
+
+for i=1,_snowCount do
+local f=_flakes[i]
+f.y=f.y+f.spd*_dt
+f.x=f.x+(f.drift+_gust*(f.tier*0.42))*_dt
+local _swayX=math.sin(_elapsed*f.freq+f.phase)*f.sway
+
+if f.y>_vpY+24 then
+f.y=-16-math.random()*26
+f.x=math.random()*(_vpX+120)-60
+end
+if f.x>_vpX+60 then
+f.x=-50
+elseif f.x<-60 then
+f.x=_vpX+50
+end
+
+f.img.Position=UDim2.new(0,f.x+_swayX,0,f.y)
+local _tw=0.84+0.16*math.sin(_elapsed*f.twinkle+f.phase)
+local _vis=(1-f.baseTr)*_tw*_alpha
+f.img.ImageTransparency=1-_vis
+if f.core then
+f.core.ImageTransparency=1-(0.58*_tw*_alpha)
+end
+end
+end)
+end
+
+if av.LoadingScreen~=false then
+aw._IsLoading=true
+aw.Closed=true
+aw.UIElements.Main.Visible=false
+task.spawn(function()
+aw:_RunStartupLoadingScreen(av.LoadingScreen,function()
+if aw.Destroyed or aw._Unloaded then return end
+aw._IsLoading=false
 aw:Open()
 end)
+end)
+else
+task.spawn(function()
+aw:Open()
+end)
+end
 
 function aw.EditOpenButton(C,F)
 return aw.OpenButtonMain:Edit(F)
@@ -16265,6 +17156,7 @@ CreateWindow=nil,
 
 DefaultBackground="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/backgrounds/KurooBijiluGwPelintir.jpg",
 DefaultOpenIcon="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/icons/BijiLuGwPelintir-Photoroom.png",
+DefaultLoadingSound="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/sounds/kuroo_liminal_loading.mp3",
 
 CurrentInput=nil,
 }

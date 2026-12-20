@@ -1,6 +1,6 @@
 # KurooUI — WindVersion (Persona 5 Edition)
 
-[![Version](https://img.shields.io/badge/version-1.2.0-E60012?style=for-the-badge)](docs/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.3.0-E60012?style=for-the-badge)](docs/CHANGELOG.md)
 [![Theme](https://img.shields.io/badge/themes-Persona%205%20%7C%20Death%20Note-09090B?style=for-the-badge&labelColor=E60012)](#fitur-unggulan)
 [![License](https://img.shields.io/badge/license-MIT-FFFFFF?style=for-the-badge&labelColor=09090B)](LICENSE)
 
@@ -10,6 +10,7 @@ Roblox UI Library berbasis **WindUI v1.6.65** dengan 2 tema signature bawaan (**
 
 ## Fitur Unggulan
 
+- **Full-Screen Snow Loading Screen + Liminal Space Audio (30s)** — Saat UI pertama kali dimuat, tampil layar hitam penuh dengan animasi salju 3-layer parallax, Eclipse Halo Ring, teks besar **`KUROO`**, progress bar bercahaya (tanpa tombol skip), serta audio ambient **Liminal Space** 30 detik bawaan (`assets/sounds/kuroo_liminal_loading.mp3`) yang otomatis di-cache di `KurooUI/sounds/`.
 - **2 Tema Signature Bawaan**:
   - **`Persona5` (Default)** — Latar hitam pekat (`#09090B`), outer border & aksen merah `#E60012`, teks putih tajam, lengkap dengan wallpaper & floating icon Persona 5.
   - **`DeathNote` (L Edition)** — Latar gothic obsidian-slate (`#080A0F`), border silver-slate (`#94A3B8`), aksen steel blue L (`#4F7CAC`), teks putih tajam (`#F8FAFC`), otomatis memuat wallpaper `L_BG.jpg` & floating icon `L_Icon.png`.
@@ -139,9 +140,13 @@ KurooUI_WindVersion/
 │   └── KurooUI_WindVersion.lua                # Source pengembangan utama
 ├── assets/
 │   ├── backgrounds/
-│   │   └── KurooBijiluGwPelintir.jpg          # Default wallpaper Persona 5 x Kuroo
+│   │   ├── KurooBijiluGwPelintir.jpg          # Default wallpaper Persona 5 x Kuroo
+│   │   └── L_BG.jpg                           # Default wallpaper Death Note (L Edition)
 │   ├── icons/
-│   │   └── BijiLuGwPelintir-Photoroom.png     # Default circular floating icon
+│   │   ├── BijiLuGwPelintir-Photoroom.png     # Default circular floating icon (Persona 5)
+│   │   └── L_Icon.png                         # Default circular floating icon (Death Note)
+│   ├── sounds/
+│   │   └── kuroo_liminal_loading.mp3          # Audio loading Liminal Space 30 detik
 │   └── previews/                              # Screenshot UI
 ├── examples/
 │   └── demo.lua                               # Full demo semua komponen UI
