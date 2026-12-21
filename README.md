@@ -1,6 +1,6 @@
 # KurooUI — WindVersion (Persona 5 Edition)
 
-[![Version](https://img.shields.io/badge/version-1.3.1-E60012?style=for-the-badge)](docs/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.3.2-E60012?style=for-the-badge)](docs/CHANGELOG.md)
 [![Theme](https://img.shields.io/badge/themes-Persona%205%20%7C%20Death%20Note-09090B?style=for-the-badge&labelColor=E60012)](#fitur-unggulan)
 [![License](https://img.shields.io/badge/license-MIT-FFFFFF?style=for-the-badge&labelColor=09090B)](LICENSE)
 
@@ -10,7 +10,7 @@ Roblox UI Library berbasis **WindUI v1.6.65** dengan 2 tema signature bawaan (**
 
 ## Fitur Unggulan
 
-- **Full-Screen Godzilla -1.0 Snow & Smoke Loading Screen (32s)** — Saat UI pertama kali dimuat, tampil layar gelap menegangkan selama **32 detik** tanpa tombol skip, lengkap dengan **asap tebal bergulung 2-layer**, salju 3-layer parallax, tipografi gaya **Godzilla -1.0** (`KUROO`), Eclipse Halo Ring, efek tremor & kilatan yang sinkron dengan hentakan musik, serta audio **Godzilla Minus One** 32 detik (`assets/sounds/godzilla_minus_one_32s.mp3`) yang otomatis di-cache di `KurooUI/sounds/`.
+- **Full-Screen Godzilla -1.0 Loading Screen (32s)** — Saat UI pertama kali dimuat, tampil latar foto penuh **Godzilla** (`assets/backgrounds/Godzilla_Loading_BG.jpg`) dengan slow zoom, asap bergulung 2-layer, salju parallax, wordmark **`KUROO / MINUS ONE`** di kiri atas, dock bawah 3-bar border merah (`Welcome, <Username>`, progress bar + pill putih **`LOADING ASSETS`**, & `Hint`), emblem **`KUROO ECOSYSTEM` / `KUROO SYSTEMS`**, tanpa tombol skip, dan audio **Godzilla Minus One** 32 detik (`assets/sounds/godzilla_minus_one_32s.mp3`).
 - **2 Tema Signature Bawaan**:
   - **`Persona5` (Default)** — Latar hitam pekat (`#09090B`), outer border & aksen merah `#E60012`, teks putih tajam, lengkap dengan wallpaper & floating icon Persona 5.
   - **`DeathNote` (L Edition)** — Latar gothic obsidian-slate (`#080A0F`), border silver-slate (`#94A3B8`), aksen steel blue L (`#4F7CAC`), teks putih tajam (`#F8FAFC`), otomatis memuat wallpaper `L_BG.jpg` & floating icon `L_Icon.png`.
@@ -140,6 +140,7 @@ KurooUI_WindVersion/
 │   └── KurooUI_WindVersion.lua                # Source pengembangan utama
 ├── assets/
 │   ├── backgrounds/
+│   │   ├── Godzilla_Loading_BG.jpg            # Default background layar loading Godzilla
 │   │   ├── KurooBijiluGwPelintir.jpg          # Default wallpaper Persona 5 x Kuroo
 │   │   └── L_BG.jpg                           # Default wallpaper Death Note (L Edition)
 │   ├── icons/

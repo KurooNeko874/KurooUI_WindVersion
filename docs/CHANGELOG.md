@@ -58,3 +58,10 @@
 - **Latar Lebih Menegangkan & Efek Asap Bergulung**:
   - Menambahkan **2 lapisan asap volumetrik bergulung** (*Back* & *Front wispy curtains*) yang bergerak berlawanan arah dan menyala redup mengikuti cahaya latar.
   - Menambahkan cahaya abyssal merah/biru dari horizon bawah, vignette gelap melingkupi layar, serta **impact flash & micro-tremor** yang tersinkronisasi dengan hentakan orkestra *Godzilla Suite II*.
+
+## [v1.3.2] - Cinematic Godzilla Photo Background & Border-Style Loading Layout
+- **Foto Background Godzilla Full-Screen**: Menggunakan aset `assets/backgrounds/Godzilla_Loading_BG.jpg` (1920×1080) dengan auto-cache di `KurooUI/assets/`, efek slow Ken Burns zoom, cahaya rim merah dramatis, asap bergulung 2-layer, salju jatuh, serta *micro-tremor & flash* yang tersinkronisasi dengan musik *Godzilla Suite II* (32 detik, tanpa tombol skip).
+- **Layout Loading Screen Sinematik Baru**:
+  - **Kiri Atas**: Wordmark bertingkat **`KUROO`** + **`MINUS ONE`** (`Oswald Heavy` + slash distorsi merah) lengkap dengan **`VERSION: 1.3.2`**.
+  - **Kanan Atas**: Signature halus `KUROO • -1.0` beserta visualizer & timer audio `00:00 / 00:32`.
+  - **Dock Bawah 3-Bar Border Merah**: Bar atas **`Welcome, <Username>`**, bar progress utama lebar dengan fill gradasi merah + **pill putih tengah** (`LOADING ASSETS • XX%`), bar **`Hint: ...`** berotasi di dalam footer hitam pekat, serta emblem bulat kiri (**`KUROO ECOSYSTEM`**) dan kanan (**`KUROO SYSTEMS`**).
