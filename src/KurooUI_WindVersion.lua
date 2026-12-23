@@ -4015,7 +4015,7 @@ Name="Persona5",
 
 DefaultBackground="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/backgrounds/KurooBijiluGwPelintir.jpg",
 DefaultOpenIcon="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/icons/BijiLuGwPelintir-Photoroom.png",
-DefaultLoadingSound="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/sounds/godzilla_minus_one_32s.mp3",
+DefaultLoadingSound="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/sounds/kuroo_liminal_loading.mp3",
 DefaultLoadingBackground="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/backgrounds/Godzilla_Loading_BG.jpg",
 OpenButtonStrokeStart=Color3.fromHex"#E60012",
 OpenButtonStrokeEnd=Color3.fromHex"#FF2A3A",
@@ -15465,14 +15465,14 @@ vpConn=nil,
 sound=nil,
 gui=nil,
 soundFading=false,
-bgReady=false,
-bgFade=0,
-lastProg=0,
+prog=0,
 lastPct=-1,
-lastPillIdx=1,
-lastHintIdx=1,
-quake=0,
-flash=0,
+lastNodeCount=-1,
+lastMutateAt=0,
+readyToFinish=false,
+finishStart=0,
+finishFromProg=0,
+baseScale=1,
 }
 
 local function _cleanupAll()
@@ -15500,67 +15500,33 @@ end
 aw._LoadingCleanup=_cleanupAll
 
 local _cfg=(type(cfg)=="table")and cfg or{}
-local _duration=math.max(1,tonumber(_cfg.Duration)or 32)
+local _maxDur=math.clamp(tonumber(_cfg.MaxDuration or _cfg.Duration)or 10,1.5,30)
+local _minDur=math.clamp(tonumber(_cfg.MinDuration)or math.min(2.6,_maxDur),0.8,_maxDur)
+local _fixedDur=(_cfg.Duration~=nil and _cfg.MaxDuration==nil)and tonumber(_cfg.Duration)or nil
 local _titleText=tostring(_cfg.Title or"KUROO")
-local _theme=(av.WindUI and av.WindUI.Theme)or{}
-local _themeName=tostring(_theme.Name or"Persona5")
-local _subtitleText=tostring(_cfg.Subtitle or((_themeName=="DeathNote")and"L EDITION"or"MINUS ONE"))
-local _versionText=tostring(_cfg.VersionText or"VERSION: 1.3.2")
-local _leftBrandText=tostring(_cfg.LeftBrand or"KUROO ECOSYSTEM")
-local _rightBrandText=tostring(_cfg.RightBrand or"KUROO SYSTEMS")
-local _volume=math.clamp(tonumber(_cfg.Volume)or 0.80,0,2)
-local _snowCount=math.clamp(math.floor(tonumber(_cfg.SnowCount)or(aw.IsMobile and 46 or 72)),12,120)
-local _smokeBackCount=aw.IsMobile and 10 or 16
-local _smokeFrontCount=aw.IsMobile and 4 or 7
+local _versionText=tostring(_cfg.VersionText or"v1.3.3")
+local _volume=math.clamp(tonumber(_cfg.Volume)or 0.72,0,2)
+local _barCount=aw.IsMobile and 40 or 54
 
-local _accentCol
-if typeof(_cfg.AccentColor)=="Color3"then
-_accentCol=_cfg.AccentColor
-elseif typeof(_cfg.AccentColor)=="string"then
-local _okC,_c=pcall(Color3.fromHex,_cfg.AccentColor)
-_accentCol=_okC and _c or Color3.fromHex"#C8101E"
-elseif _themeName=="DeathNote"then
-_accentCol=Color3.fromHex"#4E8CC4"
-else
-_accentCol=Color3.fromHex"#C8101E"
-end
-local _accentBright=_accentCol:Lerp(Color3.fromRGB(255,255,255),0.26)
-local _accentDark=_accentCol:Lerp(Color3.fromRGB(0,0,0),0.56)
+local _colLeft=Color3.fromHex"#5468FF"
+local _colMid=Color3.fromHex"#8B5CF6"
+local _colRight=Color3.fromHex"#D946EF"
 
 local function _safeFont(family,weight,fallbackEnum)
 local _ok,_f=pcall(function()return Font.new(family,weight or Enum.FontWeight.Regular)end)
 if _ok and _f then return _f end
-return Font.fromEnum(fallbackEnum or Enum.Font.Oswald)
+return Font.fromEnum(fallbackEnum or Enum.Font.GothamBold)
 end
 
--- Godzilla Minus One (-1.0) & Cinema Blockbuster Typography
-local _fontTitle=_safeFont("rbxasset://fonts/families/Oswald.json",Enum.FontWeight.Heavy,Enum.Font.Oswald)
-local _fontSub=_safeFont("rbxasset://fonts/families/Oswald.json",Enum.FontWeight.Bold,Enum.Font.Oswald)
-local _fontUI=_safeFont("rbxasset://fonts/families/GothamSSm.json",Enum.FontWeight.Bold,Enum.Font.GothamBold)
-local _fontUIPrint=_safeFont("rbxasset://fonts/families/GothamSSm.json",Enum.FontWeight.Medium,Enum.Font.GothamMedium)
-local _fontTac=_safeFont("rbxasset://fonts/families/SpecialElite.json",Enum.FontWeight.Regular,Enum.Font.SpecialElite)
+local _fontTitle=_safeFont("rbxasset://fonts/families/GothamSSm.json",Enum.FontWeight.Heavy,Enum.Font.GothamBlack)
+local _fontSub=_safeFont("rbxasset://fonts/families/GothamSSm.json",Enum.FontWeight.Medium,Enum.Font.GothamMedium)
 
 local _soundSpec
 if _cfg.Sound~=nil then
 _soundSpec=_cfg.Sound
 else
-_soundSpec=(av.WindUI and av.WindUI.DefaultLoadingSound)or"https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/sounds/godzilla_minus_one_32s.mp3"
+_soundSpec=(av.WindUI and av.WindUI.DefaultLoadingSound)or"https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/sounds/kuroo_liminal_loading.mp3"
 end
-
-local _bgSpec
-if _cfg.Background~=nil then
-_bgSpec=_cfg.Background
-else
-_bgSpec=(av.WindUI and av.WindUI.DefaultLoadingBackground)or"https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/backgrounds/Godzilla_Loading_BG.jpg"
-end
-
-local _iconSpec=(av.WindUI and av.WindUI.Theme and av.WindUI.Theme.DefaultOpenIcon)or(av.WindUI and av.WindUI.DefaultOpenIcon)or""
-local _playerName="USER"
-pcall(function()
-if ak and ak.LocalPlayer then
-_playerName=(ak.LocalPlayer.DisplayName and ak.LocalPlayer.DisplayName~=""and ak.LocalPlayer.DisplayName)or ak.LocalPlayer.Name or"USER"
-end
-end)
 
 local function _mk(cls,props,children)
 local obj=Instance.new(cls)
@@ -15597,891 +15563,333 @@ end)
 
 local _ui={}
 
--- 1. Pitch-Black Canvas Backdrop
-_ui.root=_mk("Frame",{
-Name="Backdrop",
-Size=UDim2.new(1,0,1,0),
-BackgroundColor3=Color3.fromHex"#020203",
-BackgroundTransparency=1,
-BorderSizePixel=0,
-ClipsDescendants=true,
-Active=true,
-ZIndex=1,
-Parent=_st.gui,
-})
-
--- 2. Full-Screen Godzilla Background Image (with Ken Burns slow zoom + music tremor)
-_ui.bgHolder=_mk("Frame",{
-Name="BackgroundHolder",
-Size=UDim2.new(1,0,1,0),
+-- Compact Rayfield-style Centered Rectangular Card (NOT full-screen)
+_ui.cardScale=_mk("UIScale",{Scale=0.88})
+_ui.card=_mk("Frame",{
+Name="KurooLoadingCard",
+Size=UDim2.new(0,440,0,226),
 Position=UDim2.new(0.5,0,0.5,0),
 AnchorPoint=Vector2.new(0.5,0.5),
-BackgroundTransparency=1,
-ClipsDescendants=true,
-ZIndex=1,
-Parent=_ui.root,
-})
-_ui.bgScale=_mk("UIScale",{Scale=1})
-_ui.bgImg=_mk("ImageLabel",{
-Name="GodzillaBG",
-Size=UDim2.new(1.06,0,1.06,0),
-Position=UDim2.new(0.5,0,0.48,0),
-AnchorPoint=Vector2.new(0.5,0.5),
-BackgroundTransparency=1,
-Image="",
-ScaleType="Crop",
-ImageColor3=Color3.fromRGB(232,235,242),
-ImageTransparency=1,
-ZIndex=1,
-Parent=_ui.bgHolder,
-},{_ui.bgScale})
-
--- 3. Moody Scrims & Sinister Red Rim Lighting (echoing reference image mood while keeping Godzilla crystal clear!)
-_ui.scrimDark=_mk("Frame",{
-Name="AtmosphericScrim",
-Size=UDim2.new(1,0,1,0),
-BackgroundColor3=Color3.fromHex"#030204",
+BackgroundColor3=Color3.fromHex"#030306",
 BackgroundTransparency=1,
 BorderSizePixel=0,
-ZIndex=2,
-Parent=_ui.root,
+Active=true,
+ZIndex=10,
+Parent=_st.gui,
 },{
-_mk("UIGradient",{
-Rotation=90,
-Transparency=NumberSequence.new{
-NumberSequenceKeypoint.new(0,0.42),
-NumberSequenceKeypoint.new(0.32,0.74),
-NumberSequenceKeypoint.new(0.68,0.68),
-NumberSequenceKeypoint.new(0.86,0.16),
-NumberSequenceKeypoint.new(1,0.02),
-},
-}),
+_ui.cardScale,
+_mk("UICorner",{CornerRadius=UDim.new(0,14)}),
 })
 
--- Left dark contrast vignette behind top-left KUROO title
-_ui.scrimLeft=_mk("Frame",{
-Name="LeftTitleVignette",
-Size=UDim2.new(0.52,0,1,0),
-Position=UDim2.new(0,0,0,0),
-BackgroundColor3=Color3.fromHex"#020203",
-BackgroundTransparency=1,
-BorderSizePixel=0,
-ZIndex=2,
-Parent=_ui.root,
-},{
-_mk("UIGradient",{
-Rotation=0,
-Transparency=NumberSequence.new{
-NumberSequenceKeypoint.new(0,0.18),
-NumberSequenceKeypoint.new(0.55,0.62),
-NumberSequenceKeypoint.new(1,1),
-},
-}),
-})
-
--- Sinister crimson/theme rim glow from right & bottom abyss (like reference image right red glow!)
-_ui.rimGlow=_mk("ImageLabel",{
-Name="SinisterRimGlow",
-Size=UDim2.new(0.85,0,1.2,0),
-Position=UDim2.new(1.08,0,0.62,0),
+-- Outer soft shadow around the rectangular card
+_ui.shadow=_mk("ImageLabel",{
+Name="DropShadow",
+Size=UDim2.new(1,76,1,76),
+Position=UDim2.new(0.5,0,0.5,6),
 AnchorPoint=Vector2.new(0.5,0.5),
 BackgroundTransparency=1,
 Image="rbxassetid://8992230677",
-ImageColor3=_accentCol,
+ImageColor3=Color3.fromRGB(0,0,0),
 ImageTransparency=1,
-ZIndex=2,
-Parent=_ui.root,
-})
-
--- Storm impact flash overlay (syncs to Godzilla Suite II brass/percussion hits)
-_ui.flashOverlay=_mk("Frame",{
-Name="ImpactFlash",
-Size=UDim2.new(1,0,1,0),
-BackgroundColor3=_accentCol:Lerp(Color3.fromRGB(235,235,240),0.28),
-BackgroundTransparency=1,
-BorderSizePixel=0,
-ZIndex=2,
-Parent=_ui.root,
-})
-
--- 4. Volumetric Rolling Smoke (Back & Front Wisps) + Falling Ash-Snow
-_ui.smokeBack=_mk("Frame",{
-Name="SmokeLayerBack",
-Size=UDim2.new(1,0,1,0),
-BackgroundTransparency=1,
-ClipsDescendants=true,
-ZIndex=3,
-Parent=_ui.root,
-})
-_ui.snowBack=_mk("Frame",{
-Name="SnowLayerBack",
-Size=UDim2.new(1,0,1,0),
-BackgroundTransparency=1,
-ClipsDescendants=true,
-ZIndex=4,
-Parent=_ui.root,
-})
-_ui.smokeFront=_mk("Frame",{
-Name="SmokeLayerFront",
-Size=UDim2.new(1,0,1,0),
-BackgroundTransparency=1,
-ClipsDescendants=true,
-ZIndex=6,
-Parent=_ui.root,
-})
-_ui.snowFront=_mk("Frame",{
-Name="SnowLayerFront",
-Size=UDim2.new(1,0,1,0),
-BackgroundTransparency=1,
-ClipsDescendants=true,
-ZIndex=15,
-Parent=_ui.root,
-})
-
--- 5. TOP-LEFT MONUMENTAL TITLE BLOCK (Reference Image Style: "KUROO / MINUS ONE / VERSION: 1.3.2")
-_ui.topLeftScale=_mk("UIScale",{Scale=1})
-_ui.topLeft=_mk("Frame",{
-Name="TopLeftBrand",
-Size=UDim2.new(0,440,0,178),
-Position=UDim2.new(0,36,0,24),
-AnchorPoint=Vector2.new(0,0),
-BackgroundTransparency=1,
+ScaleType="Slice",
+SliceCenter=Rect.new(99,99,99,99),
 ZIndex=9,
-Parent=_ui.root,
-},{_ui.topLeftScale})
+Parent=_ui.card,
+})
 
-_ui.titleGlow=_mk("TextLabel",{
-Name="TitleGlow",
-Size=UDim2.new(1,0,0,86),
-Position=UDim2.new(0,2,0,3),
+-- Glowing indigo-violet-magenta border around the rectangular card
+_ui.borderGrad=_mk("UIGradient",{
+Rotation=25,
+Color=ColorSequence.new{
+ColorSequenceKeypoint.new(0,_colLeft),
+ColorSequenceKeypoint.new(0.5,_colMid),
+ColorSequenceKeypoint.new(1,_colRight),
+},
+})
+_ui.borderStroke=_mk("UIStroke",{
+Thickness=1.5,
+Color=Color3.fromRGB(255,255,255),
+Transparency=1,
+ApplyStrokeMode="Border",
+Parent=_ui.card,
+},{_ui.borderGrad})
+
+-- Inner clipped viewport so bottom audio spectrum bars hug the rounded bottom edge cleanly
+_ui.inner=_mk("Frame",{
+Name="Inner",
+Size=UDim2.new(1,0,1,0),
 BackgroundTransparency=1,
-Text=_titleText,
-FontFace=_fontTitle,
-TextSize=88,
-TextColor3=_accentCol,
+ClipsDescendants=true,
+ZIndex=11,
+Parent=_ui.card,
+},{
+_mk("UICorner",{CornerRadius=UDim.new(0,14)}),
+})
+
+-- Subtle corner metadata (top-left version, top-right percentage)
+_ui.verLbl=_mk("TextLabel",{
+Name="Version",
+Size=UDim2.new(0,80,0,16),
+Position=UDim2.new(0,14,0,11),
+BackgroundTransparency=1,
+Font=Enum.Font.Code,
+TextSize=10,
+Text=_versionText,
+TextColor3=Color3.fromHex"#6F6A8C",
 TextTransparency=1,
 TextXAlignment="Left",
-TextYAlignment="Top",
-ZIndex=9,
-Parent=_ui.topLeft,
+ZIndex=13,
+Parent=_ui.inner,
+})
+_ui.pctLbl=_mk("TextLabel",{
+Name="Percent",
+Size=UDim2.new(0,80,0,16),
+Position=UDim2.new(1,-14,0,11),
+AnchorPoint=Vector2.new(1,0),
+BackgroundTransparency=1,
+Font=Enum.Font.Code,
+TextSize=10,
+Text="0%",
+TextColor3=Color3.fromHex"#B69DF8",
+TextTransparency=1,
+TextXAlignment="Right",
+ZIndex=13,
+Parent=_ui.inner,
 })
 
-_ui.titleStroke=_mk("UIStroke",{
-Thickness=2.2,
-Color=Color3.fromHex"#050507",
-Transparency=1,
+-- Center soft radial violet glow behind the interlocking logo
+_ui.logoHalo=_mk("ImageLabel",{
+Name="LogoHalo",
+Size=UDim2.new(0,136,0,136),
+Position=UDim2.new(0.5,0,0.31,0),
+AnchorPoint=Vector2.new(0.5,0.5),
+BackgroundTransparency=1,
+Image="rbxassetid://8992230677",
+ImageColor3=_colMid,
+ImageTransparency=1,
+ZIndex=11,
+Parent=_ui.inner,
 })
+
+-- Interlocking Twin Rounded-Diamond Vector Emblem (matching reference image!)
+_ui.logoWrap=_mk("Frame",{
+Name="LogoEmblem",
+Size=UDim2.new(0,72,0,54),
+Position=UDim2.new(0.5,0,0.30,0),
+AnchorPoint=Vector2.new(0.5,0.5),
+BackgroundTransparency=1,
+ZIndex=12,
+Parent=_ui.inner,
+})
+
+_ui.diaLGrad=_mk("UIGradient",{
+Rotation=35,
+Color=ColorSequence.new{
+ColorSequenceKeypoint.new(0,_colLeft),
+ColorSequenceKeypoint.new(0.55,_colMid),
+ColorSequenceKeypoint.new(1,_colRight),
+},
+})
+_ui.diaLStroke=_mk("UIStroke",{
+Thickness=4.2,
+Color=Color3.fromRGB(255,255,255),
+Transparency=1,
+ApplyStrokeMode="Border",
+},{_ui.diaLGrad})
+_mk("Frame",{
+Name="DiamondLeft",
+Size=UDim2.new(0,30,0,30),
+Position=UDim2.new(0.5,-8,0.5,0),
+AnchorPoint=Vector2.new(0.5,0.5),
+Rotation=45,
+BackgroundTransparency=1,
+ZIndex=12,
+Parent=_ui.logoWrap,
+},{
+_mk("UICorner",{CornerRadius=UDim.new(0,6)}),
+_ui.diaLStroke,
+})
+
+_ui.diaRGrad=_mk("UIGradient",{
+Rotation=35,
+Color=ColorSequence.new{
+ColorSequenceKeypoint.new(0,_colMid),
+ColorSequenceKeypoint.new(0.5,_colRight),
+ColorSequenceKeypoint.new(1,_colLeft),
+},
+})
+_ui.diaRStroke=_mk("UIStroke",{
+Thickness=4.2,
+Color=Color3.fromRGB(255,255,255),
+Transparency=1,
+ApplyStrokeMode="Border",
+},{_ui.diaRGrad})
+_mk("Frame",{
+Name="DiamondRight",
+Size=UDim2.new(0,30,0,30),
+Position=UDim2.new(0.5,8,0.5,0),
+AnchorPoint=Vector2.new(0.5,0.5),
+Rotation=45,
+BackgroundTransparency=1,
+ZIndex=12,
+Parent=_ui.logoWrap,
+},{
+_mk("UICorner",{CornerRadius=UDim.new(0,6)}),
+_ui.diaRStroke,
+})
+
+-- Crisp KUROO Title
 _ui.titleLbl=_mk("TextLabel",{
 Name="Title",
-Size=UDim2.new(1,0,0,86),
-Position=UDim2.new(0,0,0,0),
+Size=UDim2.new(1,-40,0,30),
+Position=UDim2.new(0.5,0,0.56,0),
+AnchorPoint=Vector2.new(0.5,0.5),
 BackgroundTransparency=1,
 Text=_titleText,
 FontFace=_fontTitle,
-TextSize=86,
+TextSize=25,
 TextColor3=Color3.fromRGB(255,255,255),
 TextTransparency=1,
-TextXAlignment="Left",
-TextYAlignment="Top",
-ZIndex=10,
-Parent=_ui.topLeft,
+ZIndex=13,
+Parent=_ui.inner,
 },{
-_ui.titleStroke,
 _mk("UIGradient",{
-Rotation=90,
+Rotation=0,
 Color=ColorSequence.new{
 ColorSequenceKeypoint.new(0,Color3.fromRGB(255,255,255)),
-ColorSequenceKeypoint.new(0.58,Color3.fromHex"#E2E6EE"),
-ColorSequenceKeypoint.new(1,Color3.fromHex"#B5BCC9"),
+ColorSequenceKeypoint.new(0.65,Color3.fromHex"#EAE4FF"),
+ColorSequenceKeypoint.new(1,Color3.fromHex"#D9B8FF"),
 },
 }),
 })
 
--- Stylized distressed crimson slash cutting subtly across KUROO (echoes DAY OF DUSK slash!)
-_ui.titleSlash=_mk("Frame",{
-Name="DistressSlash",
-Size=UDim2.new(0,185,0,3),
-Position=UDim2.new(0,6,0,46),
-Rotation=7,
-BackgroundColor3=_accentCol,
+-- Loading Status Text
+_ui.statusLbl=_mk("TextLabel",{
+Name="Status",
+Size=UDim2.new(1,-40,0,16),
+Position=UDim2.new(0.5,0,0.68,0),
+AnchorPoint=Vector2.new(0.5,0.5),
 BackgroundTransparency=1,
-BorderSizePixel=0,
-ZIndex=11,
-Parent=_ui.topLeft,
-},{
-_mk("UIGradient",{
-Transparency=NumberSequence.new{
-NumberSequenceKeypoint.new(0,0.75),
-NumberSequenceKeypoint.new(0.35,0.08),
-NumberSequenceKeypoint.new(0.75,0.12),
-NumberSequenceKeypoint.new(1,1),
-},
-}),
-})
-
-_ui.subStroke=_mk("UIStroke",{
-Thickness=1.8,
-Color=Color3.fromHex"#050507",
-Transparency=1,
-})
-_ui.subLbl=_mk("TextLabel",{
-Name="Subtitle",
-Size=UDim2.new(1,0,0,50),
-Position=UDim2.new(0,2,0,76),
-BackgroundTransparency=1,
-Text=_subtitleText,
+Text="Loading KurooUI...",
 FontFace=_fontSub,
-TextSize=48,
-TextColor3=Color3.fromRGB(255,255,255),
+TextSize=12,
+TextColor3=Color3.fromHex"#A59EC4",
 TextTransparency=1,
-TextXAlignment="Left",
-TextYAlignment="Top",
-ZIndex=10,
-Parent=_ui.topLeft,
-},{
-_ui.subStroke,
-_mk("UIGradient",{
-Rotation=90,
-Color=ColorSequence.new{
-ColorSequenceKeypoint.new(0,Color3.fromRGB(255,255,255)),
-ColorSequenceKeypoint.new(0.7,Color3.fromHex"#E2E6EE"),
-ColorSequenceKeypoint.new(1,_accentBright),
-},
-}),
+ZIndex=13,
+Parent=_ui.inner,
 })
 
-_ui.versionLbl=_mk("TextLabel",{
-Name="VersionTag",
-Size=UDim2.new(0,260,0,20),
-Position=UDim2.new(0,4,0,128),
-BackgroundTransparency=1,
-FontFace=_fontTac,
-TextSize=14,
-Text=_versionText,
-TextColor3=Color3.fromHex"#D2D7E0",
-TextTransparency=1,
-TextXAlignment="Left",
-ZIndex=10,
-Parent=_ui.topLeft,
-})
-
--- 6. TOP-RIGHT SUBTLE SIGNATURE & GODZILLA -1.0 AUDIO TIMER (Reference Image Top-Right Signature Slot)
-_ui.topRightScale=_mk("UIScale",{Scale=1})
-_ui.topRight=_mk("Frame",{
-Name="TopRightMeta",
-Size=UDim2.new(0,230,0,46),
-Position=UDim2.new(1,-28,0,22),
-AnchorPoint=Vector2.new(1,0),
-BackgroundTransparency=1,
-ZIndex=9,
-Parent=_ui.root,
-},{_ui.topRightScale})
-
-_ui.sigLbl=_mk("TextLabel",{
-Name="Signature",
-Size=UDim2.new(1,0,0,22),
-Position=UDim2.new(0,0,0,0),
-BackgroundTransparency=1,
-FontFace=_fontTac,
-TextSize=15,
-Text="KUROO  •  -1.0",
-TextColor3=Color3.fromHex"#D4D8E2",
-TextTransparency=1,
-TextXAlignment="Right",
-ZIndex=9,
-Parent=_ui.topRight,
-})
-_ui.sigLine=_mk("Frame",{
-Name="SigUnderline",
-Size=UDim2.new(0,115,0,1),
-Position=UDim2.new(1,0,0,23),
-AnchorPoint=Vector2.new(1,0),
-BackgroundColor3=_accentBright,
+-- Sleek Thin Gradient Progress Line
+_ui.barTrack=_mk("Frame",{
+Name="ProgressTrack",
+Size=UDim2.new(0,210,0,3),
+Position=UDim2.new(0.5,0,0.77,0),
+AnchorPoint=Vector2.new(0.5,0.5),
+BackgroundColor3=Color3.fromHex"#161326",
 BackgroundTransparency=1,
 BorderSizePixel=0,
-ZIndex=9,
-Parent=_ui.topRight,
-},{
-_mk("UIGradient",{
-Transparency=NumberSequence.new{
-NumberSequenceKeypoint.new(0,1),
-NumberSequenceKeypoint.new(0.4,0.25),
-NumberSequenceKeypoint.new(1,0.15),
-},
-}),
-})
-
-_ui.timerLbl=_mk("TextLabel",{
-Name="AudioTimer",
-Size=UDim2.new(1,-22,0,18),
-Position=UDim2.new(0,0,0,27),
-BackgroundTransparency=1,
-FontFace=_fontTac,
-TextSize=11,
-Text=string.format("GODZILLA -1.0  •  00:00 / %02d:%02d",math.floor(_duration/60),math.floor(_duration%60)),
-TextColor3=Color3.fromHex"#A5AEBC",
-TextTransparency=1,
-TextXAlignment="Right",
-ZIndex=9,
-Parent=_ui.topRight,
-})
-
-local _eqBars={}
-for bIdx=1,3 do
-_eqBars[bIdx]=_mk("Frame",{
-Name="Eq"..bIdx,
-Size=UDim2.new(0,2,0,6),
-Position=UDim2.new(1,-16+(bIdx-1)*5,0,36),
-AnchorPoint=Vector2.new(0,0.5),
-BackgroundColor3=_accentBright,
-BackgroundTransparency=1,
-BorderSizePixel=0,
-ZIndex=9,
-Parent=_ui.topRight,
+ClipsDescendants=true,
+ZIndex=13,
+Parent=_ui.inner,
 },{
 _mk("UICorner",{CornerRadius=UDim.new(1,0)}),
 })
-end
-
--- 7. BOTTOM CINEMATIC DOCK (Exact Reference Image 3-Tier Crimson-Bordered Bars + Solid Footer + Left/Right Emblems!)
-_ui.dock=_mk("Frame",{
-Name="BottomDock",
-Size=UDim2.new(1,0,0,182),
-Position=UDim2.new(0,0,1,0),
-AnchorPoint=Vector2.new(0,1),
-BackgroundTransparency=1,
-ZIndex=10,
-Parent=_ui.root,
-})
-
--- Solid pitch-black footer strip across bottom
-_ui.footer=_mk("Frame",{
-Name="FooterStrip",
-Size=UDim2.new(1,0,0,108),
-Position=UDim2.new(0,0,1,0),
-AnchorPoint=Vector2.new(0,1),
-BackgroundColor3=Color3.fromHex"#020203",
-BackgroundTransparency=1,
-BorderSizePixel=0,
-ZIndex=10,
-Parent=_ui.dock,
-})
-_ui.footerLine=_mk("Frame",{
-Name="FooterTopCrimsonLine",
-Size=UDim2.new(1,0,0,2),
-Position=UDim2.new(0,0,0,0),
-BackgroundColor3=_accentCol,
-BackgroundTransparency=1,
-BorderSizePixel=0,
-ZIndex=11,
-Parent=_ui.footer,
-})
-
--- BAR 1 (Top Narrow Pill): "Welcome, USERNAME"
-_ui.welcomeStroke=_mk("UIStroke",{
-Thickness=1.4,
-Color=_accentCol,
-Transparency=1,
-ApplyStrokeMode="Border",
-})
-_ui.welcomeBar=_mk("Frame",{
-Name="WelcomeBar",
-Size=UDim2.new(0.46,0,0,26),
-Position=UDim2.new(0.5,0,1,-152),
-AnchorPoint=Vector2.new(0.5,0.5),
-BackgroundColor3=Color3.fromHex"#070304",
-BackgroundTransparency=1,
-BorderSizePixel=0,
-ZIndex=12,
-Parent=_ui.dock,
-},{
-_mk("UICorner",{CornerRadius=UDim.new(0,9)}),
-_mk("UISizeConstraint",{MinSize=Vector2.new(210,24),MaxSize=Vector2.new(540,30)}),
-_ui.welcomeStroke,
-})
-_ui.welcomeLbl=_mk("TextLabel",{
-Name="WelcomeText",
-Size=UDim2.new(1,-16,1,0),
-Position=UDim2.new(0.5,0,0.5,0),
-AnchorPoint=Vector2.new(0.5,0.5),
-BackgroundTransparency=1,
-FontFace=_fontUIPrint,
-TextSize=13,
-Text="Welcome, ".._playerName,
-TextColor3=Color3.fromRGB(245,247,250),
-TextTransparency=1,
-TextTruncate="AtEnd",
-ZIndex=13,
-Parent=_ui.welcomeBar,
-})
-
--- BAR 2 (Main Wide Pill Bar straddling the footer top edge + White "LOADING ASSETS" center pill!)
-_ui.progStroke=_mk("UIStroke",{
-Thickness=1.6,
-Color=_accentCol,
-Transparency=1,
-ApplyStrokeMode="Border",
-})
-_ui.progBar=_mk("Frame",{
-Name="ProgressBar",
-Size=UDim2.new(0.76,0,0,32),
-Position=UDim2.new(0.5,0,1,-110),
-AnchorPoint=Vector2.new(0.5,0.5),
-BackgroundColor3=Color3.fromHex"#060203",
-BackgroundTransparency=1,
-BorderSizePixel=0,
-ClipsDescendants=true,
-ZIndex=13,
-Parent=_ui.dock,
-},{
-_mk("UICorner",{CornerRadius=UDim.new(0,10)}),
-_mk("UISizeConstraint",{MinSize=Vector2.new(280,28),MaxSize=Vector2.new(980,36)}),
-_ui.progStroke,
-})
-
--- Smooth crimson progress fill growing left -> right inside Bar 2
 _ui.barFill=_mk("Frame",{
 Name="Fill",
 Size=UDim2.new(0,0,1,0),
-Position=UDim2.new(0,0,0,0),
-BackgroundColor3=Color3.fromRGB(255,255,255),
-BackgroundTransparency=1,
-BorderSizePixel=0,
-ZIndex=13,
-Parent=_ui.progBar,
-},{
-_mk("UICorner",{CornerRadius=UDim.new(0,9)}),
-_mk("UIGradient",{
-Color=ColorSequence.new{
-ColorSequenceKeypoint.new(0,_accentDark),
-ColorSequenceKeypoint.new(0.62,_accentCol),
-ColorSequenceKeypoint.new(0.92,_accentBright),
-ColorSequenceKeypoint.new(1,Color3.fromRGB(255,255,255)),
-},
-}),
-})
-
--- Iconic Crisp White Center Pill Badge ("LOADING ASSETS • XX%") matching reference image!
-_ui.whitePill=_mk("Frame",{
-Name="LoadingPill",
-Size=UDim2.new(0,224,0,26),
-Position=UDim2.new(0.5,0,0.5,0),
-AnchorPoint=Vector2.new(0.5,0.5),
 BackgroundColor3=Color3.fromRGB(255,255,255),
 BackgroundTransparency=1,
 BorderSizePixel=0,
 ZIndex=14,
-Parent=_ui.progBar,
+Parent=_ui.barTrack,
 },{
-_mk("UICorner",{CornerRadius=UDim.new(0,9)}),
-})
-_ui.pillLbl=_mk("TextLabel",{
-Name="PillText",
-Size=UDim2.new(1,-12,1,0),
-Position=UDim2.new(0.5,0,0.5,0),
-AnchorPoint=Vector2.new(0.5,0.5),
-BackgroundTransparency=1,
-FontFace=_fontUI,
-TextSize=13,
-Text="LOADING ASSETS  •  0%",
-TextColor3=Color3.fromHex"#08080C",
-TextTransparency=1,
-ZIndex=15,
-Parent=_ui.whitePill,
+_mk("UICorner",{CornerRadius=UDim.new(1,0)}),
+_mk("UIGradient",{
+Color=ColorSequence.new{
+ColorSequenceKeypoint.new(0,_colLeft),
+ColorSequenceKeypoint.new(0.5,_colMid),
+ColorSequenceKeypoint.new(1,_colRight),
+},
+}),
 })
 
--- BAR 3 (Bottom Narrow Pill inside Black Footer): "Hint: ..."
-_ui.hintStroke=_mk("UIStroke",{
-Thickness=1.2,
-Color=_accentDark:Lerp(_accentCol,0.55),
-Transparency=1,
-ApplyStrokeMode="Border",
+-- Bottom Full-Width Animated Purple/Violet-Magenta Audio Spectrum Visualizer (Reference Image Signature!)
+_ui.specHolder=_mk("Frame",{
+Name="AudioSpectrum",
+Size=UDim2.new(1,-16,0,46),
+Position=UDim2.new(0.5,0,1,0),
+AnchorPoint=Vector2.new(0.5,1),
+BackgroundTransparency=1,
+ZIndex=12,
+Parent=_ui.inner,
 })
-_ui.hintBar=_mk("Frame",{
-Name="HintBar",
-Size=UDim2.new(0.46,0,0,26),
-Position=UDim2.new(0.5,0,1,-66),
-AnchorPoint=Vector2.new(0.5,0.5),
-BackgroundColor3=Color3.fromHex"#070304",
+
+local _specBars={}
+for bIdx=1,_barCount do
+local _t=(bIdx-1)/math.max(1,_barCount-1)
+local _barCol
+if _t<0.5 then
+_barCol=_colLeft:Lerp(_colMid,_t*2)
+else
+_barCol=_colMid:Lerp(_colRight,(_t-0.5)*2)
+end
+local _bar=_mk("Frame",{
+Name="Bar"..bIdx,
+Size=UDim2.new(0,3,0,6),
+Position=UDim2.new(_t,0,1,0),
+AnchorPoint=Vector2.new(0.5,1),
+BackgroundColor3=_barCol,
 BackgroundTransparency=1,
 BorderSizePixel=0,
 ZIndex=12,
-Parent=_ui.dock,
-},{
-_mk("UICorner",{CornerRadius=UDim.new(0,8)}),
-_mk("UISizeConstraint",{MinSize=Vector2.new(200,24),MaxSize=Vector2.new(580,28)}),
-_ui.hintStroke,
-})
-_ui.hintLbl=_mk("TextLabel",{
-Name="HintText",
-Size=UDim2.new(1,-16,1,0),
-Position=UDim2.new(0.5,0,0.5,0),
-AnchorPoint=Vector2.new(0.5,0.5),
-BackgroundTransparency=1,
-FontFace=_fontUIPrint,
-TextSize=12,
-Text="Hint: Initializing KurooUI core environment...",
-TextColor3=Color3.fromHex"#C4CBD6",
-TextTransparency=1,
-TextTruncate="AtEnd",
-ZIndex=13,
-Parent=_ui.hintBar,
-})
-
--- BOTTOM-LEFT EMBLEM & BRAND ("KUROO ECOSYSTEM")
-_ui.leftScale=_mk("UIScale",{Scale=1})
-_ui.leftBrand=_mk("Frame",{
-Name="LeftBrand",
-Size=UDim2.new(0,220,0,84),
-Position=UDim2.new(0,22,1,-10),
-AnchorPoint=Vector2.new(0,1),
-BackgroundTransparency=1,
-ZIndex=12,
-Parent=_ui.dock,
-},{_ui.leftScale})
-
-_ui.leftRingStroke=_mk("UIStroke",{
-Thickness=2.2,
-Color=_accentCol,
-Transparency=1,
-ApplyStrokeMode="Border",
-})
-_ui.leftCircle=_mk("Frame",{
-Name="Emblem",
-Size=UDim2.new(0,50,0,50),
-Position=UDim2.new(0.5,0,0,2),
-AnchorPoint=Vector2.new(0.5,0),
-BackgroundColor3=Color3.fromHex"#0B080A",
-BackgroundTransparency=1,
-ZIndex=12,
-Parent=_ui.leftBrand,
+Parent=_ui.specHolder,
 },{
 _mk("UICorner",{CornerRadius=UDim.new(1,0)}),
-_ui.leftRingStroke,
+_mk("UIGradient",{
+Rotation=-90,
+Transparency=NumberSequence.new{
+NumberSequenceKeypoint.new(0,0.35),
+NumberSequenceKeypoint.new(0.65,0.05),
+NumberSequenceKeypoint.new(1,0),
+},
+}),
 })
-_ui.leftIconImg=_mk("ImageLabel",{
-Name="Icon",
-Size=UDim2.new(1,0,1,0),
-BackgroundTransparency=1,
-ScaleType="Crop",
-Image="",
-ImageTransparency=1,
-ZIndex=13,
-Parent=_ui.leftCircle,
-},{
-_mk("UICorner",{CornerRadius=UDim.new(1,0)}),
-})
-_ui.leftIconFallback=_mk("TextLabel",{
-Name="FallbackK",
-Size=UDim2.new(1,0,1,0),
-BackgroundTransparency=1,
-Text="K",
-FontFace=_fontTitle,
-TextSize=28,
-TextColor3=Color3.fromRGB(255,255,255),
-TextTransparency=1,
-ZIndex=13,
-Parent=_ui.leftCircle,
-})
-_ui.leftBrandLbl=_mk("TextLabel",{
-Name="BrandText",
-Size=UDim2.new(1,0,0,22),
-Position=UDim2.new(0.5,0,1,0),
-AnchorPoint=Vector2.new(0.5,1),
-BackgroundTransparency=1,
-FontFace=_fontSub,
-TextSize=16,
-Text=_leftBrandText,
-TextColor3=Color3.fromRGB(255,255,255),
-TextTransparency=1,
-ZIndex=12,
-Parent=_ui.leftBrand,
-})
+_specBars[bIdx]={
+frame=_bar,
+t=_t,
+phase=bIdx*0.42+(math.random()*0.6),
+peak=0.55+math.random()*0.45,
+curH=6,
+}
+end
 
--- BOTTOM-RIGHT EMBLEM & BRAND ("KUROO SYSTEMS")
-_ui.rightScale=_mk("UIScale",{Scale=1})
-_ui.rightBrand=_mk("Frame",{
-Name="RightBrand",
-Size=UDim2.new(0,220,0,84),
-Position=UDim2.new(1,-22,1,-10),
-AnchorPoint=Vector2.new(1,1),
-BackgroundTransparency=1,
-ZIndex=12,
-Parent=_ui.dock,
-},{_ui.rightScale})
-
-_ui.rightRingStroke=_mk("UIStroke",{
-Thickness=2.2,
-Color=_accentCol,
-Transparency=1,
-ApplyStrokeMode="Border",
-})
-_ui.rightCircle=_mk("Frame",{
-Name="Emblem",
-Size=UDim2.new(0,50,0,50),
-Position=UDim2.new(0.5,0,0,2),
-AnchorPoint=Vector2.new(0.5,0),
-BackgroundColor3=Color3.fromHex"#0B080A",
-BackgroundTransparency=1,
-ZIndex=12,
-Parent=_ui.rightBrand,
-},{
-_mk("UICorner",{CornerRadius=UDim.new(1,0)}),
-_ui.rightRingStroke,
-})
-_ui.rightCrestLbl=_mk("TextLabel",{
-Name="Crest",
-Size=UDim2.new(1,0,1,0),
-BackgroundTransparency=1,
-RichText=true,
-Text='<b><font color="#FFFFFF">-1</font><font color="#E60012">.0</font></b>',
-FontFace=_fontTitle,
-TextSize=22,
-TextColor3=Color3.fromRGB(255,255,255),
-TextTransparency=1,
-ZIndex=13,
-Parent=_ui.rightCircle,
-})
-_ui.rightBrandLbl=_mk("TextLabel",{
-Name="BrandText",
-Size=UDim2.new(1,0,0,22),
-Position=UDim2.new(0.5,0,1,0),
-AnchorPoint=Vector2.new(0.5,1),
-BackgroundTransparency=1,
-FontFace=_fontSub,
-TextSize=16,
-Text=_rightBrandText,
-TextColor3=Color3.fromRGB(255,255,255),
-TextTransparency=1,
-ZIndex=12,
-Parent=_ui.rightBrand,
-})
-
--- Responsive Viewport Layout Adaptation (PC + Mobile Landscape/Portrait)
-local function _updateResponsive()
+-- Responsive Scaling for Mobile & Desktop
+local function _updateBaseScale()
 local _cam=workspace.CurrentCamera
 local _vp=_cam and _cam.ViewportSize or Vector2.new(1280,720)
-local _sTop=math.clamp(math.min(_vp.X/1180,_vp.Y/660),0.50,1.08)
-_ui.topLeftScale.Scale=_sTop
-_ui.topRightScale.Scale=math.clamp(_sTop,0.62,1.04)
-
-local _compact=_vp.X<760
-local _sideS=math.clamp(_vp.X/1220,0.52,1.0)
-_ui.leftScale.Scale=_sideS
-_ui.rightScale.Scale=_sideS
-local _showSides=_vp.X>=560
-_ui.leftBrand.Visible=_showSides
-_ui.rightBrand.Visible=_showSides
-
-local _footH=_compact and 84 or 106
-_ui.footer.Size=UDim2.new(1,0,0,_footH)
-_ui.dock.Size=UDim2.new(1,0,0,_footH+76)
-_ui.welcomeBar.Position=UDim2.new(0.5,0,1,-(_footH+44))
-_ui.progBar.Position=UDim2.new(0.5,0,1,-(_footH+2))
-_ui.hintBar.Position=UDim2.new(0.5,0,1,-math.floor(_footH*0.58))
-_ui.hintBar.Size=UDim2.new(_showSides and 0.44 or 0.78,0,0,25)
-_ui.whitePill.Size=UDim2.new(0,_compact and 188 or 226,0,25)
+_st.baseScale=math.clamp(math.min((_vp.X-36)/440,(_vp.Y-36)/226),0.60,1.02)
 end
-_updateResponsive()
+_updateBaseScale()
 if workspace.CurrentCamera then
-_st.vpConn=workspace.CurrentCamera:GetPropertyChangedSignal"ViewportSize":Connect(_updateResponsive)
-end
-
--- Pill loading stages & rotating hints across 32 seconds
-local _pillStages={
-{0.00,"INITIALIZING CORE"},
-{0.18,"LOADING ASSETS"},
-{0.46,"MOUNTING MODULES"},
-{0.74,"CALIBRATING UI"},
-{0.94,"FINALIZING KUROO"},
-{1.00,"SYSTEM READY"},
-}
-local _hints={
-"Hint: Preparing Godzilla -1.0 interface & containment protocols.",
-"Hint: Press K anytime after loading to hide or reopen KurooUI.",
-"Hint: Switch live between Persona 5 & Death Note themes inside UI Settings.",
-"Hint: Re-executing automatically cleans up previous toggles & connections.",
-"Hint: Use the circular floating icon on Mobile or PC to reopen KurooUI.",
-"Hint: Almost ready — unlocking KurooUI workspace...",
-}
-
--- Synchronized Godzilla Suite II orchestral impact cues (seconds, quakePx, flashAlpha)
-local _impacts={
-{t=1.50,q=2.6,f=0.14,hit=false},
-{t=7.90,q=5.5,f=0.25,hit=false},
-{t=19.85,q=4.0,f=0.19,hit=false},
-{t=23.05,q=3.4,f=0.16,hit=false},
-{t=29.40,q=5.8,f=0.27,hit=false},
-}
-
-local _initVP=(workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize)or Vector2.new(1280,720)
-
--- Layered Volumetric Rolling Smoke Plumes (Back + Front)
-local _smokes={}
-local _smokePalette={
-Color3.fromHex"#2D313B",
-Color3.fromHex"#1C1F26",
-Color3.fromHex"#3B404C",
-(_themeName=="DeathNote")and Color3.fromHex"#1C2F47"or Color3.fromHex"#3D161B",
-Color3.fromHex"#252830",
-}
-local function _addSmokePlume(isFront,idx)
-local _w=isFront and(420+math.random()*320)or(520+math.random()*440)
-local _h=isFront and(220+math.random()*180)or(280+math.random()*220)
-local _dir=((idx%2)==0)and 1 or-1
-local _spd=(isFront and(20+math.random()*22)or(12+math.random()*18))*_dir
-local _yNorm=isFront and(0.36+math.random()*0.56)or(0.28+math.random()*0.68)
-local _x0=math.random()*(_initVP.X+420)-210
-local _y0=_initVP.Y*_yNorm
-local _baseVis=isFront and(0.09+math.random()*0.07)or(0.15+math.random()*0.13)
-local _col=_smokePalette[((idx-1)%#_smokePalette)+1]
-local _img=_mk("ImageLabel",{
-Name=(isFront and"SmokeF"or"SmokeB")..idx,
-Size=UDim2.new(0,_w,0,_h),
-Position=UDim2.new(0,_x0,0,_y0),
-AnchorPoint=Vector2.new(0.5,0.5),
-BackgroundTransparency=1,
-Image="rbxassetid://8992230677",
-ImageColor3=_col,
-ImageTransparency=1,
-Rotation=math.random(-25,25),
-ZIndex=isFront and 6 or 3,
-Parent=isFront and _ui.smokeFront or _ui.smokeBack,
-})
-table.insert(_smokes,{
-img=_img,
-x=_x0,
-y=_y0,
-w=_w,
-h=_h,
-spdX=_spd,
-spdY=-(3+math.random()*8),
-rot=_img.Rotation,
-rotSpd=(math.random()*2-1)*3.0,
-baseVis=_baseVis,
-phase=math.random()*math.pi*2,
-pulseFreq=0.22+math.random()*0.30,
-})
-end
-for i=1,_smokeBackCount do _addSmokePlume(false,i)end
-for i=1,_smokeFrontCount do _addSmokePlume(true,i)end
-
--- 3-Layer Parallax Falling Snow / Volcanic Ash
-local _flakes={}
-local _farCut=math.floor(_snowCount*0.38)
-local _midCut=math.floor(_snowCount*0.80)
-for idx=1,_snowCount do
-local _tier=(idx<=_farCut)and 1 or((idx<=_midCut)and 2 or 3)
-local _sz,_spd,_baseTr,_sway,_freq,_parent,_col
-if _tier==1 then
-_sz=2+math.random()*1.6
-_spd=24+math.random()*20
-_baseTr=0.48+math.random()*0.26
-_sway=8+math.random()*10
-_freq=0.50+math.random()*0.65
-_parent=_ui.snowBack
-_col=Color3.fromHex"#C9D4E6"
-elseif _tier==2 then
-_sz=3.8+math.random()*2.4
-_spd=48+math.random()*32
-_baseTr=0.18+math.random()*0.24
-_sway=14+math.random()*14
-_freq=0.65+math.random()*0.80
-_parent=_ui.snowBack
-_col=Color3.fromRGB(255,255,255)
-else
-_sz=8+math.random()*4.5
-_spd=80+math.random()*44
-_baseTr=0.66+math.random()*0.16
-_sway=22+math.random()*20
-_freq=0.55+math.random()*0.75
-_parent=_ui.snowFront
-_col=Color3.fromRGB(255,255,255)
-end
-
-local _img=_mk("ImageLabel",{
-Name="Flake"..idx,
-Size=UDim2.new(0,_sz,0,_sz),
-AnchorPoint=Vector2.new(0.5,0.5),
-BackgroundTransparency=1,
-Image="rbxassetid://111665032676235",
-ImageColor3=_col,
-ImageTransparency=1,
-ZIndex=(_tier==3)and 15 or 4,
-Parent=_parent,
-})
-
-local _core=nil
-if _tier==3 then
-_core=_mk("ImageLabel",{
-Size=UDim2.new(0.42,0,0.42,0),
-Position=UDim2.new(0.5,0,0.5,0),
-AnchorPoint=Vector2.new(0.5,0.5),
-BackgroundTransparency=1,
-Image="rbxassetid://111665032676235",
-ImageColor3=Color3.fromRGB(255,255,255),
-ImageTransparency=1,
-ZIndex=16,
-Parent=_img,
-})
-end
-
-local _x0=math.random()*(_initVP.X+80)-40
-local _y0=math.random()*(_initVP.Y+60)-30
-_img.Position=UDim2.new(0,_x0,0,_y0)
-
-_flakes[idx]={
-img=_img,
-core=_core,
-tier=_tier,
-x=_x0,
-y=_y0,
-spd=_spd,
-baseTr=_baseTr,
-sway=_sway,
-freq=_freq,
-phase=math.random()*math.pi*2,
-twinkle=0.5+math.random()*1.4,
-drift=6+math.random()*16,
-}
+_st.vpConn=workspace.CurrentCamera:GetPropertyChangedSignal"ViewportSize":Connect(_updateBaseScale)
 end
 
 local _tStart=os.clock()
 
-local function _getFileExt(u,fallbackExt,allowed)
-if typeof(u)~="string"then return fallbackExt end
+local function _getAudioExt(u)
+if typeof(u)~="string"then return".mp3"end
 local _clean=u:match"^([^?#]+)"or u
 local _ext=_clean:match"%.([%w]+)$"
 if _ext then
 _ext=_ext:lower()
-if allowed[_ext]then return".".._ext end
-end
-return fallbackExt
-end
-
-local function _fetchBytes(url,minBytes)
-local _body=nil
-if game.HttpGet then
-local _okH,_res=pcall(function()return game:HttpGet(url)end)
-if _okH and type(_res)=="string"and#_res>minBytes then
-_body=_res
+if _ext=="mp3"or _ext=="ogg"or _ext=="wav"or _ext=="flac"then
+return".".._ext
 end
 end
-if not _body then
-local _req=an.Request or request or http_request or(syn and syn.request)
-if _req then
-local _okQ,_res=pcall(function()
-return _req{Url=url,Method="GET",Headers={["User-Agent"]="Roblox/Exploit"}}
-end)
-if _okQ and type(_res)=="table"and type(_res.Body)=="string"and#_res.Body>minBytes then
-_body=_res.Body
-end
-end
-end
-return _body
+return".mp3"
 end
 
-local function _resolveCachedAsset(spec,subDir,fallbackExt,allowedExts,minBytes)
+local function _resolveLoadingSound(spec)
 if spec==false or spec==nil or spec==""then return nil end
 if typeof(spec)=="number"then
 return"rbxassetid://"..tostring(spec)
@@ -16489,34 +15897,51 @@ end
 if typeof(spec)~="string"then return nil end
 if string.match(spec,"^rbxassetid://")then return spec end
 if string.match(spec,"^%d+$")then return"rbxassetid://"..spec end
-local _dir="KurooUI/"..subDir
 if getcustomasset and isfile then
 if isfile(spec)then
 local _ok,_a=pcall(getcustomasset,spec)
 if _ok and _a then return _a end
 end
-if isfile(_dir.."/"..spec)then
-local _ok,_a=pcall(getcustomasset,_dir.."/"..spec)
+local _localInDir="KurooUI/sounds/"..spec
+if isfile(_localInDir)then
+local _ok,_a=pcall(getcustomasset,_localInDir)
 if _ok and _a then return _a end
 end
 end
 if string.match(spec,"^https?://.+")and getcustomasset and writefile and isfile then
 if makefolder and isfolder then
 if not isfolder"KurooUI"then pcall(makefolder,"KurooUI")end
-if not isfolder(_dir)then pcall(makefolder,_dir)end
+if not isfolder"KurooUI/sounds"then pcall(makefolder,"KurooUI/sounds")end
 end
-local _path=_dir.."/"..an.SanitizeFilename(spec).._getFileExt(spec,fallbackExt,allowedExts)
+local _path="KurooUI/sounds/"..an.SanitizeFilename(spec).._getAudioExt(spec)
 local _cached=false
 if isfile(_path)and readfile then
 local _okR,_bytes=pcall(readfile,_path)
-if _okR and type(_bytes)=="string"and#_bytes>minBytes then
+if _okR and type(_bytes)=="string"and#_bytes>1024 then
 _cached=true
 end
 end
 if not _cached then
 pcall(function()
-local _body=_fetchBytes(spec,minBytes)
-if _body and#_body>minBytes then
+local _body=nil
+if game.HttpGet then
+local _okH,_res=pcall(function()return game:HttpGet(spec)end)
+if _okH and type(_res)=="string"and#_res>1024 then
+_body=_res
+end
+end
+if not _body then
+local _req=an.Request or request or http_request or(syn and syn.request)
+if _req then
+local _okQ,_res=pcall(function()
+return _req{Url=spec,Method="GET",Headers={["User-Agent"]="Roblox/Exploit"}}
+end)
+if _okQ and type(_res)=="table"and type(_res.Body)=="string"and#_res.Body>1024 then
+_body=_res.Body
+end
+end
+end
+if _body and#_body>1024 then
 writefile(_path,_body)
 end
 end)
@@ -16529,33 +15954,10 @@ end
 return nil
 end
 
-local _imgExts={png=true,jpg=true,jpeg=true,webp=true}
-local _audExts={mp3=true,ogg=true,wav=true,flac=true}
-
--- Async load Godzilla Background Image + Left Emblem Icon (zero frame-1 freeze!)
+-- Async Load & Play Liminal Space Audio
 task.spawn(function()
 if _st.aborted or _st.finished then return end
-local _bgAsset=_resolveCachedAsset(_bgSpec,"assets",".jpg",_imgExts,2048)
-if not _st.aborted and not _st.finished and _bgAsset and _bgAsset~=""and _ui.bgImg then
-_ui.bgImg.Image=_bgAsset
-_st.bgReady=true
-end
-end)
-
-local _leftIconLoaded=false
-task.spawn(function()
-if _st.aborted or _st.finished then return end
-local _icAsset=_resolveCachedAsset(_iconSpec,"assets",".png",_imgExts,512)
-if not _st.aborted and not _st.finished and _icAsset and _icAsset~=""and _ui.leftIconImg then
-_ui.leftIconImg.Image=_icAsset
-_leftIconLoaded=true
-end
-end)
-
--- Async load & sync 32-second Godzilla Minus One Audio
-task.spawn(function()
-if _st.aborted or _st.finished then return end
-local _soundAsset=_resolveCachedAsset(_soundSpec,"sounds",".mp3",_audExts,1024)
+local _soundAsset=_resolveLoadingSound(_soundSpec)
 if _st.aborted or _st.finished or not _soundAsset or _soundAsset==""then return end
 
 local _okS,_sndSvc=pcall(function()return aa(game:GetService"SoundService")end)
@@ -16563,7 +15965,7 @@ local _sndParent=(_okS and _sndSvc)or _st.gui
 if not _sndParent or _st.aborted or _st.finished then return end
 
 _st.sound=_mk("Sound",{
-Name="KurooUI_GodzillaLoading",
+Name="KurooUI_LiminalLoading",
 SoundId=_soundAsset,
 Volume=0,
 Looped=false,
@@ -16573,7 +15975,7 @@ Parent=_sndParent,
 pcall(function()_st.sound:Play()end)
 
 local _waitT=0
-while not _st.aborted and not _st.finished and _st.sound and _st.sound.Parent and _waitT<1.5 do
+while not _st.aborted and not _st.finished and _st.sound and _st.sound.Parent and _waitT<1.2 do
 if _st.sound.IsLoaded or _st.sound.TimeLength>0 then
 break
 end
@@ -16582,17 +15984,6 @@ _waitT=_waitT+0.05
 end
 
 if _st.aborted or _st.finished or not _st.sound or not _st.sound.Parent then return end
-
-local _elNow=os.clock()-_tStart
-local _tLen=_st.sound.TimeLength
-if _tLen>1 and _duration>_tLen+1.5 then
-_st.sound.Looped=true
-end
-if _elNow>0.18 and _elNow<_duration-0.8 then
-if _tLen<=0 or _elNow<_tLen-0.4 then
-pcall(function()_st.sound.TimePosition=_elNow end)
-end
-end
 if not _st.sound.IsPlaying then
 pcall(function()_st.sound:Play()end)
 end
@@ -16601,9 +15992,37 @@ ap(_st.sound,0.45,{Volume=_volume},Enum.EasingStyle.Sine,Enum.EasingDirection.Ou
 end)
 end)
 
-local _fadeInDur=0.70
-local _holdDur=0.35
-local _fadeOutDur=0.85
+local function _countUINodes()
+local _n=0
+if type(aw.AllElements)=="table"then
+for _ in next,aw.AllElements do _n=_n+1 end
+end
+if aw.TabModule and type(aw.TabModule.Containers)=="table"then
+for _ in next,aw.TabModule.Containers do _n=_n+1 end
+end
+return _n
+end
+
+local function _isBgReady(elapsed)
+if aw.Background==false or aw.Background==nil or aw.Background==""then
+return true
+end
+if elapsed>=4.5 then
+return true
+end
+if i and i:IsA"ImageLabel"then
+if i.Image~=""and i.IsLoaded then
+return true
+end
+return false
+end
+return true
+end
+
+local _fadeInDur=0.42
+local _sweepDur=0.40
+local _holdDur=0.22
+local _fadeOutDur=0.46
 
 local _rs=aa(game:GetService"RunService")
 _st.stepConn=_rs.RenderStepped:Connect(function(dt)
@@ -16613,15 +16032,56 @@ return
 end
 
 local _dt=math.min(dt,0.05)
-local _now=os.clock()
-local _elapsed=_now-_tStart
+local _elapsed=os.clock()-_tStart
 
+-- Monitor real UI build progress (Tabs, Elements, and Wallpaper) with hard 10s cap
+if not _st.readyToFinish then
+local _nodes=_countUINodes()
+if _nodes~=_st.lastNodeCount then
+_st.lastNodeCount=_nodes
+_st.lastMutateAt=_elapsed
+end
+
+local _uiSettled=(_elapsed-_st.lastMutateAt)>=0.65
+local _bgDone=_isBgReady(_elapsed)
+
+if _fixedDur then
+if _elapsed>=_fixedDur then
+_st.readyToFinish=true
+_st.finishStart=_elapsed
+_st.finishFromProg=_st.prog
+end
+else
+local _hardCut=math.max(_minDur,_maxDur-1.0)
+if(_elapsed>=_minDur and _uiSettled and _bgDone)or(_elapsed>=_hardCut)then
+_st.readyToFinish=true
+_st.finishStart=_elapsed
+_st.finishFromProg=_st.prog
+end
+end
+end
+
+-- Compute smooth alpha, scale (Rayfield pop-in / pop-out), and progress
 local _alpha=1
+local _scaleMul=1
 if _elapsed<_fadeInDur then
 local _k=_elapsed/_fadeInDur
-_alpha=_k*_k*(3-2*_k)
-elseif _elapsed>=_duration+_holdDur then
-local _outT=(_elapsed-(_duration+_holdDur))/_fadeOutDur
+local _ease=1-(1-_k)*(1-_k)*(1-_k)
+_alpha=_ease
+_scaleMul=0.88+0.12*_ease
+end
+
+if _st.readyToFinish then
+local _finEl=_elapsed-_st.finishStart
+if _finEl<_sweepDur then
+local _sk=_finEl/_sweepDur
+local _se=_sk*_sk*(3-2*_sk)
+_st.prog=_st.finishFromProg+(1-_st.finishFromProg)*_se
+elseif _finEl<_sweepDur+_holdDur then
+_st.prog=1
+else
+_st.prog=1
+local _outT=(_finEl-(_sweepDur+_holdDur))/_fadeOutDur
 if _outT>=1 then
 _st.finished=true
 _cleanupAll()
@@ -16634,185 +16094,81 @@ end
 if not _st.soundFading and _st.sound and _st.sound.Parent then
 _st.soundFading=true
 pcall(function()
-ap(_st.sound,_fadeOutDur*0.85,{Volume=0},Enum.EasingStyle.Sine,Enum.EasingDirection.In):Play()
+ap(_st.sound,_fadeOutDur*0.9,{Volume=0},Enum.EasingStyle.Sine,Enum.EasingDirection.In):Play()
 end)
 end
 local _inv=1-_outT
-_alpha=_inv*_inv*(3-2*_inv)
+local _oe=_inv*_inv*(3-2*_inv)
+_alpha=_oe
+_scaleMul=0.93+0.07*_oe
 end
-
-local _u=math.clamp(_elapsed/_duration,0,1)
-local _organic=math.clamp(_u+0.012*math.sin(_u*math.pi*5)*(1-_u),0,1)
-if _u>=1 then _organic=1 end
-if _organic>_st.lastProg then _st.lastProg=_organic end
-
--- Trigger synchronized Godzilla Suite II orchestral impact pulses & seismic tremor
-for _,imp in ipairs(_impacts)do
-if not imp.hit and _elapsed>=imp.t and _elapsed<_duration then
-imp.hit=true
-_st.quake=math.max(_st.quake,imp.q)
-_st.flash=math.max(_st.flash,imp.f)
-end
-end
-
-_st.quake=_st.quake*math.exp(-_dt*4.6)
-if _st.quake<0.05 then _st.quake=0 end
-_st.flash=_st.flash*math.exp(-_dt*3.4)
-if _st.flash<0.004 then _st.flash=0 end
-
-local _qX=(_st.quake>0)and((math.random()*2-1)*_st.quake)or 0
-local _qY=(_st.quake>0)and((math.random()*2-1)*_st.quake)or 0
-local _hbPulse=0.5+0.5*math.sin(_elapsed*(1.35+_u*1.0))
-
--- Godzilla BG fade-in + slow ominous Ken Burns zoom + seismic camera shake
-if _st.bgReady then
-_st.bgFade=math.min(1,_st.bgFade+_dt*1.4)
-end
-_ui.bgScale.Scale=1.0+0.075*_u+(_st.flash*0.03)
-_ui.bgHolder.Position=UDim2.new(0.5,_qX,0.5,_qY)
-_ui.bgImg.ImageTransparency=1-(0.88*_st.bgFade*_alpha)
-
-_ui.root.BackgroundTransparency=1-_alpha
-_ui.scrimDark.BackgroundTransparency=1-_alpha
-_ui.scrimLeft.BackgroundTransparency=1-(0.85*_alpha)
-_ui.rimGlow.ImageTransparency=1-math.clamp((0.26+0.18*_hbPulse+_st.flash*0.75)*_alpha,0,0.68)
-_ui.flashOverlay.BackgroundTransparency=1-math.clamp(_st.flash*_alpha,0,0.30)
-
--- Top-Left KUROO / MINUS ONE Brand Block
-_ui.topLeft.Position=UDim2.new(0,36+_qX*0.5,0,24+_qY*0.5)
-_ui.titleLbl.TextTransparency=1-_alpha
-_ui.titleStroke.Transparency=1-(0.85*_alpha)
-_ui.titleGlow.TextTransparency=1-(math.min(0.65,0.26+0.14*_hbPulse+_st.flash*0.85)*_alpha)
-_ui.titleSlash.BackgroundTransparency=1-(0.85*_alpha)
-_ui.subLbl.TextTransparency=1-_alpha
-_ui.subStroke.Transparency=1-(0.82*_alpha)
-_ui.versionLbl.TextTransparency=1-(0.88*_alpha)
-
--- Top-Right Signature & Timer
-_ui.sigLbl.TextTransparency=1-(0.52*_alpha)
-_ui.sigLine.BackgroundTransparency=1-(0.45*_alpha)
-_ui.timerLbl.TextTransparency=1-(0.72*_alpha)
-for bIdx,bar in ipairs(_eqBars)do
-local _wave=0.30+0.70*math.abs(math.sin(_elapsed*(2.4+bIdx*0.85)+bIdx*1.3))
-bar.Size=UDim2.new(0,2,0,math.floor(4+10*_wave+_st.quake*1.2))
-bar.BackgroundTransparency=1-(0.75*_alpha)
-end
-
--- Bottom Cinematic Dock + 3 Crimson-Bordered Bars + White Center Pill + Corner Emblems
-_ui.footer.BackgroundTransparency=1-(0.96*_alpha)
-_ui.footerLine.BackgroundTransparency=1-(math.min(1,0.72+_st.flash*0.8)*_alpha)
-
-_ui.welcomeBar.BackgroundTransparency=1-(0.82*_alpha)
-_ui.welcomeStroke.Transparency=1-(0.86*_alpha)
-_ui.welcomeLbl.TextTransparency=1-_alpha
-
-_ui.progBar.BackgroundTransparency=1-(0.88*_alpha)
-_ui.progStroke.Transparency=1-(math.min(1,0.90+_st.flash*0.4)*_alpha)
-_ui.barFill.BackgroundTransparency=1-(0.90*_alpha)
-_ui.barFill.Size=UDim2.new(_st.lastProg,0,1,0)
-_ui.whitePill.BackgroundTransparency=1-_alpha
-_ui.pillLbl.TextTransparency=1-_alpha
-
-_ui.hintBar.BackgroundTransparency=1-(0.84*_alpha)
-_ui.hintStroke.Transparency=1-(0.78*_alpha)
-_ui.hintLbl.TextTransparency=1-(0.92*_alpha)
-
-_ui.leftCircle.BackgroundTransparency=1-(0.90*_alpha)
-_ui.leftRingStroke.Transparency=1-(0.90*_alpha)
-_ui.leftBrandLbl.TextTransparency=1-_alpha
-if _leftIconLoaded then
-_ui.leftIconImg.ImageTransparency=1-_alpha
-_ui.leftIconFallback.TextTransparency=1
 else
-_ui.leftIconImg.ImageTransparency=1
-_ui.leftIconFallback.TextTransparency=1-_alpha
+local _refDur=_fixedDur or math.min(4.8,_maxDur)
+local _target=math.min(0.92,(_elapsed/_refDur)*0.92)
+_st.prog=_st.prog+(_target-_st.prog)*math.min(1,_dt*5.5)
 end
 
-_ui.rightCircle.BackgroundTransparency=1-(0.90*_alpha)
-_ui.rightRingStroke.Transparency=1-(0.90*_alpha)
-_ui.rightCrestLbl.TextTransparency=1-_alpha
-_ui.rightBrandLbl.TextTransparency=1-_alpha
+-- Apply Card Visuals
+_ui.cardScale.Scale=_st.baseScale*_scaleMul
+_ui.card.BackgroundTransparency=1-(0.98*_alpha)
+_ui.shadow.ImageTransparency=1-(0.62*_alpha)
+_ui.borderGrad.Rotation=(25+_elapsed*24)%360
+_ui.borderStroke.Transparency=1-(0.68*_alpha)
 
--- Update Percentage + Center White Pill Text
-local _pIdx=_st.lastPillIdx
-for k=#_pillStages,1,-1 do
-if _st.lastProg>=_pillStages[k][1]then
-_pIdx=k
-break
-end
-end
-local _pct=math.floor(_st.lastProg*100+0.0001)
-if _pct~=_st.lastPct or _pIdx~=_st.lastPillIdx then
+local _floatY=math.sin(_elapsed*2.4)*2.2
+_ui.logoWrap.Position=UDim2.new(0.5,0,0.30,_floatY)
+_ui.diaLGrad.Rotation=(35+_elapsed*28)%360
+_ui.diaRGrad.Rotation=(215-_elapsed*24)%360
+_ui.diaLStroke.Transparency=1-_alpha
+_ui.diaRStroke.Transparency=1-_alpha
+_ui.logoHalo.ImageTransparency=1-(0.26*(0.85+0.15*math.sin(_elapsed*2.0))*_alpha)
+
+_ui.titleLbl.TextTransparency=1-_alpha
+_ui.statusLbl.TextTransparency=1-(0.90*_alpha)
+_ui.verLbl.TextTransparency=1-(0.72*_alpha)
+_ui.pctLbl.TextTransparency=1-(0.86*_alpha)
+
+_ui.barTrack.BackgroundTransparency=1-(0.92*_alpha)
+_ui.barFill.BackgroundTransparency=1-_alpha
+_ui.barFill.Size=UDim2.new(math.clamp(_st.prog,0,1),0,1,0)
+
+local _pct=math.floor(math.clamp(_st.prog,0,1)*100+0.0001)
+if _pct~=_st.lastPct then
 _st.lastPct=_pct
-_st.lastPillIdx=_pIdx
-_ui.pillLbl.Text=string.format("%s  •  %d%%",_pillStages[_pIdx][2],_pct)
+_ui.pctLbl.Text=tostring(_pct).."%"
+if _pct>=100 then
+_ui.statusLbl.Text="Ready"
+elseif _pct>=80 then
+_ui.statusLbl.Text="Finalizing interface..."
+elseif _st.lastNodeCount>0 then
+_ui.statusLbl.Text=string.format("Loading UI modules (%d)...",_st.lastNodeCount)
+else
+_ui.statusLbl.Text="Loading KurooUI..."
+end
 end
 
--- Update Rotating Hint Bar every ~5.4s
-local _hIdx=math.clamp(math.floor(_u*#_hints)+1,1,#_hints)
-if _hIdx~=_st.lastHintIdx then
-_st.lastHintIdx=_hIdx
-_ui.hintLbl.Text=_hints[_hIdx]
+-- Animate Bottom Audio Spectrum Visualizer (reacts live to Liminal Space loudness + multi-wave harmonics!)
+local _loudBoost=0
+if _st.sound and _st.sound.Parent then
+local _okL,_ld=pcall(function()return _st.sound.PlaybackLoudness end)
+if _okL and type(_ld)=="number"and _ld>0 then
+_loudBoost=math.clamp(_ld/320,0,1.2)
+end
 end
 
-local _shownSec=math.min(math.floor(_elapsed),math.floor(_duration))
-_ui.timerLbl.Text=string.format("GODZILLA -1.0  •  %02d:%02d / %02d:%02d",math.floor(_shownSec/60),_shownSec%60,math.floor(_duration/60),math.floor(_duration%60))
-
-local _cam=workspace.CurrentCamera
-local _vp=_cam and _cam.ViewportSize or _initVP
-local _vpX,_vpY=_vp.X,_vp.Y
-local _gust=math.sin(_elapsed*0.32)*18
-
--- Animate Layered Volumetric Rolling Smoke
-for i=1,#_smokes do
-local sm=_smokes[i]
-sm.x=sm.x+(sm.spdX+_gust*0.25)*_dt
-sm.y=sm.y+sm.spdY*_dt
-sm.rot=sm.rot+sm.rotSpd*_dt
-
-local _marginX=sm.w*0.58
-if sm.spdX>0 and sm.x>_vpX+_marginX then
-sm.x=-_marginX
-elseif sm.spdX<0 and sm.x<-_marginX then
-sm.x=_vpX+_marginX
-end
-if sm.y<-sm.h*0.45 then
-sm.y=_vpY+sm.h*0.30
-sm.x=math.random()*(_vpX+300)-150
-end
-
-local _breathe=0.88+0.12*math.sin(_elapsed*sm.pulseFreq+sm.phase)
-sm.img.Size=UDim2.new(0,math.floor(sm.w*_breathe),0,math.floor(sm.h*(0.92+0.08*math.cos(_elapsed*sm.pulseFreq+sm.phase))))
-sm.img.Position=UDim2.new(0,sm.x,0,sm.y+math.sin(_elapsed*0.4+sm.phase)*10)
-sm.img.Rotation=sm.rot
-local _sVis=sm.baseVis*(0.78+0.22*_breathe+_st.flash*1.4)*_alpha
-sm.img.ImageTransparency=1-math.clamp(_sVis,0,0.48)
-end
-
--- Animate 3-Layer Falling Ash-Snow
-for i=1,_snowCount do
-local f=_flakes[i]
-f.y=f.y+f.spd*_dt
-f.x=f.x+(f.drift+_gust*(f.tier*0.48))*_dt
-local _swayX=math.sin(_elapsed*f.freq+f.phase)*f.sway
-
-if f.y>_vpY+24 then
-f.y=-16-math.random()*26
-f.x=math.random()*(_vpX+120)-60
-end
-if f.x>_vpX+60 then
-f.x=-50
-elseif f.x<-60 then
-f.x=_vpX+50
-end
-
-f.img.Position=UDim2.new(0,f.x+_swayX,0,f.y)
-local _tw=0.84+0.16*math.sin(_elapsed*f.twinkle+f.phase)
-local _vis=(1-f.baseTr)*_tw*_alpha
-f.img.ImageTransparency=1-_vis
-if f.core then
-f.core.ImageTransparency=1-(0.56*_tw*_alpha)
-end
+for idx=1,_barCount do
+local sb=_specBars[idx]
+local _x=sb.t
+-- Multi-peak travelling audio spectrum silhouette (matches the undulating clusters in the reference image!)
+local _w1=0.5+0.5*math.sin(_x*11.5-_elapsed*2.4+sb.phase*0.25)
+local _w2=0.5+0.5*math.sin(_x*24.0+_elapsed*3.7)
+local _w3=0.5+0.5*math.cos(_x*6.2-_elapsed*1.4)
+local _cluster=(_w1*0.52+_w2*0.26+_w3*0.22)*sb.peak
+local _amp=_cluster*(0.78+_loudBoost*0.55)
+local _targetH=math.clamp(4+_amp*38,3,44)
+sb.curH=sb.curH+(_targetH-sb.curH)*math.min(1,_dt*14)
+sb.frame.Size=UDim2.new(0,3,0,math.floor(sb.curH+0.5))
+sb.frame.BackgroundTransparency=1-((0.72+0.26*_cluster)*_alpha)
 end
 end)
 end
@@ -17647,7 +17003,7 @@ CreateWindow=nil,
 
 DefaultBackground="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/backgrounds/KurooBijiluGwPelintir.jpg",
 DefaultOpenIcon="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/icons/BijiLuGwPelintir-Photoroom.png",
-DefaultLoadingSound="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/sounds/godzilla_minus_one_32s.mp3",
+DefaultLoadingSound="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/sounds/kuroo_liminal_loading.mp3",
 DefaultLoadingBackground="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/backgrounds/Godzilla_Loading_BG.jpg",
 
 CurrentInput=nil,

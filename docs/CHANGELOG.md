@@ -65,3 +65,12 @@
   - **Kiri Atas**: Wordmark bertingkat **`KUROO`** + **`MINUS ONE`** (`Oswald Heavy` + slash distorsi merah) lengkap dengan **`VERSION: 1.3.2`**.
   - **Kanan Atas**: Signature halus `KUROO • -1.0` beserta visualizer & timer audio `00:00 / 00:32`.
   - **Dock Bawah 3-Bar Border Merah**: Bar atas **`Welcome, <Username>`**, bar progress utama lebar dengan fill gradasi merah + **pill putih tengah** (`LOADING ASSETS • XX%`), bar **`Hint: ...`** berotasi di dalam footer hitam pekat, serta emblem bulat kiri (**`KUROO ECOSYSTEM`**) dan kanan (**`KUROO SYSTEMS`**).
+
+## [v1.3.3] - Compact Rayfield-Style Loading Card, Live Audio Spectrum & Smart Load Duration
+- **Kartu Loading Persegi Panjang (Non-Fullscreen, Gaya Rayfield)**: Mengubah layar loading menjadi kartu persegi panjang melayang (`440×226`, responsif PC & Mobile) berlatar hitam pekat dengan border tipis gradasi biru–ungu–magenta yang berputar lembut tanpa menutupi seluruh game.
+- **Visual Logo Geometris & Audio Spectrum Live**:
+  - Logo geometris twin-diamond saling mengait di bagian tengah dengan gradasi `#5468FF → #8B5CF6 → #D946EF` di atas judul **`KUROO`**, status pemuatan, dan garis progress tipis.
+  - **Bar Equalizer Spektrum Audio** penuh di tepi bawah kartu yang bergelombang secara real-time mengikuti `PlaybackLoudness` audio.
+- **Smart Auto-Complete (Maksimal 10 Detik) & Audio Liminal Space**:
+  - Otomatis memantau seluruh Tab, elemen UI, dan wallpaper yang dimuat—langsung selesai halus begitu seluruh UI termuat (rata-rata ~3 detik) dengan batas maksimal **10 detik**.
+  - Menggunakan kembali audio ambient **Liminal Space** (`assets/sounds/kuroo_liminal_loading.mp3`) dengan fade-in & fade-out halus.
