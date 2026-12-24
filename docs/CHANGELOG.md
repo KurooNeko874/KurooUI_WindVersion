@@ -74,3 +74,8 @@
 - **Smart Auto-Complete (Maksimal 10 Detik) & Audio Liminal Space**:
   - Otomatis memantau seluruh Tab, elemen UI, dan wallpaper yang dimuat—langsung selesai halus begitu seluruh UI termuat (rata-rata ~3 detik) dengan batas maksimal **10 detik**.
   - Menggunakan kembali audio ambient **Liminal Space** (`assets/sounds/kuroo_liminal_loading.mp3`) dengan fade-in & fade-out halus.
+
+## [v1.3.4] - Persona 5 Red Loading Card, Calligraphic K Logo & Japanese Loading Audio
+- **Palet Merah Persona 5 (`#E60012`)**: Seluruh aksen kartu loading persegi panjang (border gradasi berputar, halo glow, under-glow bawah, progress bar, persentase, serta 54 bar equalizer spektrum audio) kini menggunakan merah signature **Persona 5** (`#8A000B → #E60012 → #FF3B4A`) di atas hitam pekat `#070709`.
+- **Logo Kaligrafi `K` Kustom**: Mengganti emblem tengah dengan aset logo kaligrafi `K` (`assets/icons/Kuroo_K_Logo.png`, 512×512 RGBA transparan) lengkap dengan efek bayangan echo merah Persona 5 & auto-cache di `KurooUI/assets/`.
+- **Audio Loading Bernuansa Jepang (12 Detik)**: Menambahkan audio baru `assets/sounds/kuroo_japanese_loading.mp3` (petikan Koto tangga nada *Hirajōshi*, tabuhan Ō-Daiko Taiko + Hyōshigi, seruling bambu Shakuhachi, dan lonceng angin Fūrin) yang otomatis di-cache di `KurooUI/sounds/` dan menggerakkan bar equalizer secara live.

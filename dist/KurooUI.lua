@@ -4015,7 +4015,8 @@ Name="Persona5",
 
 DefaultBackground="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/backgrounds/KurooBijiluGwPelintir.jpg",
 DefaultOpenIcon="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/icons/BijiLuGwPelintir-Photoroom.png",
-DefaultLoadingSound="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/sounds/kuroo_liminal_loading.mp3",
+DefaultLoadingSound="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/sounds/kuroo_japanese_loading.mp3",
+DefaultLoadingLogo="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/icons/Kuroo_K_Logo.png",
 DefaultLoadingBackground="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/backgrounds/Godzilla_Loading_BG.jpg",
 OpenButtonStrokeStart=Color3.fromHex"#E60012",
 OpenButtonStrokeEnd=Color3.fromHex"#FF2A3A",
@@ -15465,6 +15466,8 @@ vpConn=nil,
 sound=nil,
 gui=nil,
 soundFading=false,
+logoReady=false,
+logoFade=0,
 prog=0,
 lastPct=-1,
 lastNodeCount=-1,
@@ -15504,13 +15507,27 @@ local _maxDur=math.clamp(tonumber(_cfg.MaxDuration or _cfg.Duration)or 10,1.5,30
 local _minDur=math.clamp(tonumber(_cfg.MinDuration)or math.min(2.6,_maxDur),0.8,_maxDur)
 local _fixedDur=(_cfg.Duration~=nil and _cfg.MaxDuration==nil)and tonumber(_cfg.Duration)or nil
 local _titleText=tostring(_cfg.Title or"KUROO")
-local _versionText=tostring(_cfg.VersionText or"v1.3.3")
-local _volume=math.clamp(tonumber(_cfg.Volume)or 0.72,0,2)
+local _versionText=tostring(_cfg.VersionText or"v1.3.4")
+local _volume=math.clamp(tonumber(_cfg.Volume)or 0.78,0,2)
 local _barCount=aw.IsMobile and 40 or 54
 
-local _colLeft=Color3.fromHex"#5468FF"
-local _colMid=Color3.fromHex"#8B5CF6"
-local _colRight=Color3.fromHex"#D946EF"
+-- Persona 5 Signature Crimson-Red Palette
+local _colDeep=Color3.fromHex"#8A000B"
+local _colMain=Color3.fromHex"#E60012"
+local _colBright=Color3.fromHex"#FF3B4A"
+
+if typeof(_cfg.AccentColor)=="Color3"then
+_colMain=_cfg.AccentColor
+_colDeep=_colMain:Lerp(Color3.fromRGB(0,0,0),0.45)
+_colBright=_colMain:Lerp(Color3.fromRGB(255,255,255),0.28)
+elseif typeof(_cfg.AccentColor)=="string"then
+local _okC,_c=pcall(Color3.fromHex,_cfg.AccentColor)
+if _okC and _c then
+_colMain=_c
+_colDeep=_colMain:Lerp(Color3.fromRGB(0,0,0),0.45)
+_colBright=_colMain:Lerp(Color3.fromRGB(255,255,255),0.28)
+end
+end
 
 local function _safeFont(family,weight,fallbackEnum)
 local _ok,_f=pcall(function()return Font.new(family,weight or Enum.FontWeight.Regular)end)
@@ -15520,12 +15537,20 @@ end
 
 local _fontTitle=_safeFont("rbxasset://fonts/families/GothamSSm.json",Enum.FontWeight.Heavy,Enum.Font.GothamBlack)
 local _fontSub=_safeFont("rbxasset://fonts/families/GothamSSm.json",Enum.FontWeight.Medium,Enum.Font.GothamMedium)
+local _fontFallbackK=_safeFont("rbxasset://fonts/families/RomanAntique.json",Enum.FontWeight.Bold,Enum.Font.Antique)
 
 local _soundSpec
 if _cfg.Sound~=nil then
 _soundSpec=_cfg.Sound
 else
-_soundSpec=(av.WindUI and av.WindUI.DefaultLoadingSound)or"https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/sounds/kuroo_liminal_loading.mp3"
+_soundSpec=(av.WindUI and av.WindUI.DefaultLoadingSound)or"https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/sounds/kuroo_japanese_loading.mp3"
+end
+
+local _logoSpec
+if _cfg.Logo~=nil then
+_logoSpec=_cfg.Logo
+else
+_logoSpec=(av.WindUI and av.WindUI.DefaultLoadingLogo)or"https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/icons/Kuroo_K_Logo.png"
 end
 
 local function _mk(cls,props,children)
@@ -15563,14 +15588,14 @@ end)
 
 local _ui={}
 
--- Compact Rayfield-style Centered Rectangular Card (NOT full-screen)
+-- Compact Rayfield-style Centered Rectangular Card (Persona 5 Black & Crimson)
 _ui.cardScale=_mk("UIScale",{Scale=0.88})
 _ui.card=_mk("Frame",{
 Name="KurooLoadingCard",
-Size=UDim2.new(0,440,0,226),
+Size=UDim2.new(0,440,0,228),
 Position=UDim2.new(0.5,0,0.5,0),
 AnchorPoint=Vector2.new(0.5,0.5),
-BackgroundColor3=Color3.fromHex"#030306",
+BackgroundColor3=Color3.fromHex"#070709",
 BackgroundTransparency=1,
 BorderSizePixel=0,
 Active=true,
@@ -15578,7 +15603,7 @@ ZIndex=10,
 Parent=_st.gui,
 },{
 _ui.cardScale,
-_mk("UICorner",{CornerRadius=UDim.new(0,14)}),
+_mk("UICorner",{CornerRadius=UDim.new(0,12)}),
 })
 
 -- Outer soft shadow around the rectangular card
@@ -15597,24 +15622,25 @@ ZIndex=9,
 Parent=_ui.card,
 })
 
--- Glowing indigo-violet-magenta border around the rectangular card
+-- Persona 5 Glowing Crimson Border Stroke around Card
 _ui.borderGrad=_mk("UIGradient",{
 Rotation=25,
 Color=ColorSequence.new{
-ColorSequenceKeypoint.new(0,_colLeft),
-ColorSequenceKeypoint.new(0.5,_colMid),
-ColorSequenceKeypoint.new(1,_colRight),
+ColorSequenceKeypoint.new(0,_colDeep),
+ColorSequenceKeypoint.new(0.45,_colMain),
+ColorSequenceKeypoint.new(0.85,_colBright),
+ColorSequenceKeypoint.new(1,_colDeep),
 },
 })
 _ui.borderStroke=_mk("UIStroke",{
-Thickness=1.5,
+Thickness=1.8,
 Color=Color3.fromRGB(255,255,255),
 Transparency=1,
 ApplyStrokeMode="Border",
 Parent=_ui.card,
 },{_ui.borderGrad})
 
--- Inner clipped viewport so bottom audio spectrum bars hug the rounded bottom edge cleanly
+-- Inner clipped viewport so bottom crimson audio spectrum bars sit flush inside card corners
 _ui.inner=_mk("Frame",{
 Name="Inner",
 Size=UDim2.new(1,0,1,0),
@@ -15623,7 +15649,21 @@ ClipsDescendants=true,
 ZIndex=11,
 Parent=_ui.card,
 },{
-_mk("UICorner",{CornerRadius=UDim.new(0,14)}),
+_mk("UICorner",{CornerRadius=UDim.new(0,12)}),
+})
+
+-- Subtle dark crimson ambient glow rising from bottom edge behind the equalizer bars
+_ui.bottomGlow=_mk("ImageLabel",{
+Name="CrimsonUnderGlow",
+Size=UDim2.new(1.3,0,0,130),
+Position=UDim2.new(0.5,0,1.08,0),
+AnchorPoint=Vector2.new(0.5,0.5),
+BackgroundTransparency=1,
+Image="rbxassetid://8992230677",
+ImageColor3=_colMain,
+ImageTransparency=1,
+ZIndex=11,
+Parent=_ui.inner,
 })
 
 -- Subtle corner metadata (top-left version, top-right percentage)
@@ -15635,7 +15675,7 @@ BackgroundTransparency=1,
 Font=Enum.Font.Code,
 TextSize=10,
 Text=_versionText,
-TextColor3=Color3.fromHex"#6F6A8C",
+TextColor3=Color3.fromHex"#8C6E72",
 TextTransparency=1,
 TextXAlignment="Left",
 ZIndex=13,
@@ -15650,31 +15690,31 @@ BackgroundTransparency=1,
 Font=Enum.Font.Code,
 TextSize=10,
 Text="0%",
-TextColor3=Color3.fromHex"#B69DF8",
+TextColor3=_colBright,
 TextTransparency=1,
 TextXAlignment="Right",
 ZIndex=13,
 Parent=_ui.inner,
 })
 
--- Center soft radial violet glow behind the interlocking logo
+-- Soft Persona 5 Crimson Halo Glow behind the Calligraphic K Logo
 _ui.logoHalo=_mk("ImageLabel",{
 Name="LogoHalo",
-Size=UDim2.new(0,136,0,136),
+Size=UDim2.new(0,148,0,148),
 Position=UDim2.new(0.5,0,0.31,0),
 AnchorPoint=Vector2.new(0.5,0.5),
 BackgroundTransparency=1,
 Image="rbxassetid://8992230677",
-ImageColor3=_colMid,
+ImageColor3=_colMain,
 ImageTransparency=1,
 ZIndex=11,
 Parent=_ui.inner,
 })
 
--- Interlocking Twin Rounded-Diamond Vector Emblem (matching reference image!)
+-- Center Calligraphic K Logo Container (Kuroo_K_Logo.png + Crimson Shadow Echo + Fallback)
 _ui.logoWrap=_mk("Frame",{
 Name="LogoEmblem",
-Size=UDim2.new(0,72,0,54),
+Size=UDim2.new(0,68,0,68),
 Position=UDim2.new(0.5,0,0.30,0),
 AnchorPoint=Vector2.new(0.5,0.5),
 BackgroundTransparency=1,
@@ -15682,67 +15722,61 @@ ZIndex=12,
 Parent=_ui.inner,
 })
 
-_ui.diaLGrad=_mk("UIGradient",{
-Rotation=35,
-Color=ColorSequence.new{
-ColorSequenceKeypoint.new(0,_colLeft),
-ColorSequenceKeypoint.new(0.55,_colMid),
-ColorSequenceKeypoint.new(1,_colRight),
-},
-})
-_ui.diaLStroke=_mk("UIStroke",{
-Thickness=4.2,
-Color=Color3.fromRGB(255,255,255),
-Transparency=1,
-ApplyStrokeMode="Border",
-},{_ui.diaLGrad})
-_mk("Frame",{
-Name="DiamondLeft",
-Size=UDim2.new(0,30,0,30),
-Position=UDim2.new(0.5,-8,0.5,0),
+_ui.logoEcho=_mk("ImageLabel",{
+Name="LogoCrimsonEcho",
+Size=UDim2.new(1,0,1,0),
+Position=UDim2.new(0.5,2,0.5,2),
 AnchorPoint=Vector2.new(0.5,0.5),
-Rotation=45,
 BackgroundTransparency=1,
+Image="",
+ScaleType="Fit",
+ImageColor3=_colMain,
+ImageTransparency=1,
 ZIndex=12,
 Parent=_ui.logoWrap,
-},{
-_mk("UICorner",{CornerRadius=UDim.new(0,6)}),
-_ui.diaLStroke,
 })
 
-_ui.diaRGrad=_mk("UIGradient",{
-Rotation=35,
-Color=ColorSequence.new{
-ColorSequenceKeypoint.new(0,_colMid),
-ColorSequenceKeypoint.new(0.5,_colRight),
-ColorSequenceKeypoint.new(1,_colLeft),
-},
-})
-_ui.diaRStroke=_mk("UIStroke",{
-Thickness=4.2,
-Color=Color3.fromRGB(255,255,255),
-Transparency=1,
-ApplyStrokeMode="Border",
-},{_ui.diaRGrad})
-_mk("Frame",{
-Name="DiamondRight",
-Size=UDim2.new(0,30,0,30),
-Position=UDim2.new(0.5,8,0.5,0),
+_ui.logoImg=_mk("ImageLabel",{
+Name="LogoImage",
+Size=UDim2.new(1,0,1,0),
+Position=UDim2.new(0.5,0,0.5,0),
 AnchorPoint=Vector2.new(0.5,0.5),
-Rotation=45,
 BackgroundTransparency=1,
-ZIndex=12,
+Image="",
+ScaleType="Fit",
+ImageColor3=Color3.fromRGB(255,255,255),
+ImageTransparency=1,
+ZIndex=13,
 Parent=_ui.logoWrap,
 },{
-_mk("UICorner",{CornerRadius=UDim.new(0,6)}),
-_ui.diaRStroke,
+_mk("UIGradient",{
+Rotation=90,
+Color=ColorSequence.new{
+ColorSequenceKeypoint.new(0,Color3.fromRGB(255,255,255)),
+ColorSequenceKeypoint.new(0.68,Color3.fromHex"#FFE6E8"),
+ColorSequenceKeypoint.new(1,_colBright),
+},
+}),
 })
 
--- Crisp KUROO Title
+_ui.logoFallback=_mk("TextLabel",{
+Name="LogoFallbackK",
+Size=UDim2.new(1,0,1,0),
+BackgroundTransparency=1,
+Text="K",
+FontFace=_fontFallbackK,
+TextSize=52,
+TextColor3=Color3.fromRGB(255,255,255),
+TextTransparency=1,
+ZIndex=13,
+Parent=_ui.logoWrap,
+})
+
+-- Crisp KUROO Title (Persona 5 White -> Scarlet Sheen)
 _ui.titleLbl=_mk("TextLabel",{
 Name="Title",
 Size=UDim2.new(1,-40,0,30),
-Position=UDim2.new(0.5,0,0.56,0),
+Position=UDim2.new(0.5,0,0.565,0),
 AnchorPoint=Vector2.new(0.5,0.5),
 BackgroundTransparency=1,
 Text=_titleText,
@@ -15757,8 +15791,8 @@ _mk("UIGradient",{
 Rotation=0,
 Color=ColorSequence.new{
 ColorSequenceKeypoint.new(0,Color3.fromRGB(255,255,255)),
-ColorSequenceKeypoint.new(0.65,Color3.fromHex"#EAE4FF"),
-ColorSequenceKeypoint.new(1,Color3.fromHex"#D9B8FF"),
+ColorSequenceKeypoint.new(0.72,Color3.fromHex"#F5E4E6"),
+ColorSequenceKeypoint.new(1,Color3.fromHex"#FF8C94"),
 },
 }),
 })
@@ -15767,25 +15801,25 @@ ColorSequenceKeypoint.new(1,Color3.fromHex"#D9B8FF"),
 _ui.statusLbl=_mk("TextLabel",{
 Name="Status",
 Size=UDim2.new(1,-40,0,16),
-Position=UDim2.new(0.5,0,0.68,0),
+Position=UDim2.new(0.5,0,0.685,0),
 AnchorPoint=Vector2.new(0.5,0.5),
 BackgroundTransparency=1,
 Text="Loading KurooUI...",
 FontFace=_fontSub,
 TextSize=12,
-TextColor3=Color3.fromHex"#A59EC4",
+TextColor3=Color3.fromHex"#B8ACB0",
 TextTransparency=1,
 ZIndex=13,
 Parent=_ui.inner,
 })
 
--- Sleek Thin Gradient Progress Line
+-- Sleek Persona 5 Crimson Micro Progress Line
 _ui.barTrack=_mk("Frame",{
 Name="ProgressTrack",
-Size=UDim2.new(0,210,0,3),
-Position=UDim2.new(0.5,0,0.77,0),
+Size=UDim2.new(0,214,0,3),
+Position=UDim2.new(0.5,0,0.775,0),
 AnchorPoint=Vector2.new(0.5,0.5),
-BackgroundColor3=Color3.fromHex"#161326",
+BackgroundColor3=Color3.fromHex"#1C0E10",
 BackgroundTransparency=1,
 BorderSizePixel=0,
 ClipsDescendants=true,
@@ -15806,14 +15840,14 @@ Parent=_ui.barTrack,
 _mk("UICorner",{CornerRadius=UDim.new(1,0)}),
 _mk("UIGradient",{
 Color=ColorSequence.new{
-ColorSequenceKeypoint.new(0,_colLeft),
-ColorSequenceKeypoint.new(0.5,_colMid),
-ColorSequenceKeypoint.new(1,_colRight),
+ColorSequenceKeypoint.new(0,_colDeep),
+ColorSequenceKeypoint.new(0.5,_colMain),
+ColorSequenceKeypoint.new(1,_colBright),
 },
 }),
 })
 
--- Bottom Full-Width Animated Purple/Violet-Magenta Audio Spectrum Visualizer (Reference Image Signature!)
+-- Bottom Full-Width Persona 5 Crimson Live Audio Spectrum Visualizer
 _ui.specHolder=_mk("Frame",{
 Name="AudioSpectrum",
 Size=UDim2.new(1,-16,0,46),
@@ -15829,9 +15863,9 @@ for bIdx=1,_barCount do
 local _t=(bIdx-1)/math.max(1,_barCount-1)
 local _barCol
 if _t<0.5 then
-_barCol=_colLeft:Lerp(_colMid,_t*2)
+_barCol=_colDeep:Lerp(_colMain,_t*2)
 else
-_barCol=_colMid:Lerp(_colRight,(_t-0.5)*2)
+_barCol=_colMain:Lerp(_colBright,(_t-0.5)*2)
 end
 local _bar=_mk("Frame",{
 Name="Bar"..bIdx,
@@ -15848,8 +15882,8 @@ _mk("UICorner",{CornerRadius=UDim.new(1,0)}),
 _mk("UIGradient",{
 Rotation=-90,
 Transparency=NumberSequence.new{
-NumberSequenceKeypoint.new(0,0.35),
-NumberSequenceKeypoint.new(0.65,0.05),
+NumberSequenceKeypoint.new(0,0.38),
+NumberSequenceKeypoint.new(0.65,0.06),
 NumberSequenceKeypoint.new(1,0),
 },
 }),
@@ -15867,7 +15901,7 @@ end
 local function _updateBaseScale()
 local _cam=workspace.CurrentCamera
 local _vp=_cam and _cam.ViewportSize or Vector2.new(1280,720)
-_st.baseScale=math.clamp(math.min((_vp.X-36)/440,(_vp.Y-36)/226),0.60,1.02)
+_st.baseScale=math.clamp(math.min((_vp.X-36)/440,(_vp.Y-36)/228),0.60,1.02)
 end
 _updateBaseScale()
 if workspace.CurrentCamera then
@@ -15876,57 +15910,22 @@ end
 
 local _tStart=os.clock()
 
-local function _getAudioExt(u)
-if typeof(u)~="string"then return".mp3"end
+local function _getFileExt(u,fallbackExt,allowed)
+if typeof(u)~="string"then return fallbackExt end
 local _clean=u:match"^([^?#]+)"or u
 local _ext=_clean:match"%.([%w]+)$"
 if _ext then
 _ext=_ext:lower()
-if _ext=="mp3"or _ext=="ogg"or _ext=="wav"or _ext=="flac"then
-return".".._ext
+if allowed[_ext]then return".".._ext end
 end
-end
-return".mp3"
+return fallbackExt
 end
 
-local function _resolveLoadingSound(spec)
-if spec==false or spec==nil or spec==""then return nil end
-if typeof(spec)=="number"then
-return"rbxassetid://"..tostring(spec)
-end
-if typeof(spec)~="string"then return nil end
-if string.match(spec,"^rbxassetid://")then return spec end
-if string.match(spec,"^%d+$")then return"rbxassetid://"..spec end
-if getcustomasset and isfile then
-if isfile(spec)then
-local _ok,_a=pcall(getcustomasset,spec)
-if _ok and _a then return _a end
-end
-local _localInDir="KurooUI/sounds/"..spec
-if isfile(_localInDir)then
-local _ok,_a=pcall(getcustomasset,_localInDir)
-if _ok and _a then return _a end
-end
-end
-if string.match(spec,"^https?://.+")and getcustomasset and writefile and isfile then
-if makefolder and isfolder then
-if not isfolder"KurooUI"then pcall(makefolder,"KurooUI")end
-if not isfolder"KurooUI/sounds"then pcall(makefolder,"KurooUI/sounds")end
-end
-local _path="KurooUI/sounds/"..an.SanitizeFilename(spec).._getAudioExt(spec)
-local _cached=false
-if isfile(_path)and readfile then
-local _okR,_bytes=pcall(readfile,_path)
-if _okR and type(_bytes)=="string"and#_bytes>1024 then
-_cached=true
-end
-end
-if not _cached then
-pcall(function()
+local function _fetchBytes(url,minBytes)
 local _body=nil
 if game.HttpGet then
-local _okH,_res=pcall(function()return game:HttpGet(spec)end)
-if _okH and type(_res)=="string"and#_res>1024 then
+local _okH,_res=pcall(function()return game:HttpGet(url)end)
+if _okH and type(_res)=="string"and#_res>minBytes then
 _body=_res
 end
 end
@@ -15934,14 +15933,52 @@ if not _body then
 local _req=an.Request or request or http_request or(syn and syn.request)
 if _req then
 local _okQ,_res=pcall(function()
-return _req{Url=spec,Method="GET",Headers={["User-Agent"]="Roblox/Exploit"}}
+return _req{Url=url,Method="GET",Headers={["User-Agent"]="Roblox/Exploit"}}
 end)
-if _okQ and type(_res)=="table"and type(_res.Body)=="string"and#_res.Body>1024 then
+if _okQ and type(_res)=="table"and type(_res.Body)=="string"and#_res.Body>minBytes then
 _body=_res.Body
 end
 end
 end
-if _body and#_body>1024 then
+return _body
+end
+
+local function _resolveCachedAsset(spec,subDir,fallbackExt,allowedExts,minBytes)
+if spec==false or spec==nil or spec==""then return nil end
+if typeof(spec)=="number"then
+return"rbxassetid://"..tostring(spec)
+end
+if typeof(spec)~="string"then return nil end
+if string.match(spec,"^rbxassetid://")then return spec end
+if string.match(spec,"^%d+$")then return"rbxassetid://"..spec end
+local _dir="KurooUI/"..subDir
+if getcustomasset and isfile then
+if isfile(spec)then
+local _ok,_a=pcall(getcustomasset,spec)
+if _ok and _a then return _a end
+end
+if isfile(_dir.."/"..spec)then
+local _ok,_a=pcall(getcustomasset,_dir.."/"..spec)
+if _ok and _a then return _a end
+end
+end
+if string.match(spec,"^https?://.+")and getcustomasset and writefile and isfile then
+if makefolder and isfolder then
+if not isfolder"KurooUI"then pcall(makefolder,"KurooUI")end
+if not isfolder(_dir)then pcall(makefolder,_dir)end
+end
+local _path=_dir.."/"..an.SanitizeFilename(spec).._getFileExt(spec,fallbackExt,allowedExts)
+local _cached=false
+if isfile(_path)and readfile then
+local _okR,_bytes=pcall(readfile,_path)
+if _okR and type(_bytes)=="string"and#_bytes>minBytes then
+_cached=true
+end
+end
+if not _cached then
+pcall(function()
+local _body=_fetchBytes(spec,minBytes)
+if _body and#_body>minBytes then
 writefile(_path,_body)
 end
 end)
@@ -15954,10 +15991,24 @@ end
 return nil
 end
 
--- Async Load & Play Liminal Space Audio
+local _imgExts={png=true,jpg=true,jpeg=true,webp=true}
+local _audExts={mp3=true,ogg=true,wav=true,flac=true}
+
+-- Async Load Custom Calligraphic K Logo (instant when cached in KurooUI/assets/)
 task.spawn(function()
 if _st.aborted or _st.finished then return end
-local _soundAsset=_resolveLoadingSound(_soundSpec)
+local _logoAsset=_resolveCachedAsset(_logoSpec,"assets",".png",_imgExts,512)
+if not _st.aborted and not _st.finished and _logoAsset and _logoAsset~=""and _ui.logoImg then
+_ui.logoImg.Image=_logoAsset
+_ui.logoEcho.Image=_logoAsset
+_st.logoReady=true
+end
+end)
+
+-- Async Load & Play Japanese Loading Audio (Koto / Taiko / Shakuhachi)
+task.spawn(function()
+if _st.aborted or _st.finished then return end
+local _soundAsset=_resolveCachedAsset(_soundSpec,"sounds",".mp3",_audExts,1024)
 if _st.aborted or _st.finished or not _soundAsset or _soundAsset==""then return end
 
 local _okS,_sndSvc=pcall(function()return aa(game:GetService"SoundService")end)
@@ -15965,7 +16016,7 @@ local _sndParent=(_okS and _sndSvc)or _st.gui
 if not _sndParent or _st.aborted or _st.finished then return end
 
 _st.sound=_mk("Sound",{
-Name="KurooUI_LiminalLoading",
+Name="KurooUI_JapaneseLoading",
 SoundId=_soundAsset,
 Volume=0,
 Looped=false,
@@ -15988,7 +16039,7 @@ if not _st.sound.IsPlaying then
 pcall(function()_st.sound:Play()end)
 end
 pcall(function()
-ap(_st.sound,0.45,{Volume=_volume},Enum.EasingStyle.Sine,Enum.EasingDirection.Out):Play()
+ap(_st.sound,0.35,{Volume=_volume},Enum.EasingStyle.Sine,Enum.EasingDirection.Out):Play()
 end)
 end)
 
@@ -16034,7 +16085,7 @@ end
 local _dt=math.min(dt,0.05)
 local _elapsed=os.clock()-_tStart
 
--- Monitor real UI build progress (Tabs, Elements, and Wallpaper) with hard 10s cap
+-- Monitor real UI build progress (Tabs, Elements, Wallpaper) with hard 10s cap
 if not _st.readyToFinish then
 local _nodes=_countUINodes()
 if _nodes~=_st.lastNodeCount then
@@ -16108,25 +16159,35 @@ local _target=math.min(0.92,(_elapsed/_refDur)*0.92)
 _st.prog=_st.prog+(_target-_st.prog)*math.min(1,_dt*5.5)
 end
 
--- Apply Card Visuals
+-- Apply Persona 5 Red Card Visuals
 _ui.cardScale.Scale=_st.baseScale*_scaleMul
 _ui.card.BackgroundTransparency=1-(0.98*_alpha)
-_ui.shadow.ImageTransparency=1-(0.62*_alpha)
-_ui.borderGrad.Rotation=(25+_elapsed*24)%360
-_ui.borderStroke.Transparency=1-(0.68*_alpha)
+_ui.shadow.ImageTransparency=1-(0.65*_alpha)
+_ui.borderGrad.Rotation=(25+_elapsed*26)%360
+_ui.borderStroke.Transparency=1-(0.86*_alpha)
+
+local _pulse=0.85+0.15*math.sin(_elapsed*2.4)
+_ui.bottomGlow.ImageTransparency=1-(0.24*_pulse*_alpha)
+_ui.logoHalo.ImageTransparency=1-(0.32*_pulse*_alpha)
 
 local _floatY=math.sin(_elapsed*2.4)*2.2
 _ui.logoWrap.Position=UDim2.new(0.5,0,0.30,_floatY)
-_ui.diaLGrad.Rotation=(35+_elapsed*28)%360
-_ui.diaRGrad.Rotation=(215-_elapsed*24)%360
-_ui.diaLStroke.Transparency=1-_alpha
-_ui.diaRStroke.Transparency=1-_alpha
-_ui.logoHalo.ImageTransparency=1-(0.26*(0.85+0.15*math.sin(_elapsed*2.0))*_alpha)
+
+if _st.logoReady then
+_st.logoFade=math.min(1,_st.logoFade+_dt*4.5)
+_ui.logoImg.ImageTransparency=1-(_st.logoFade*_alpha)
+_ui.logoEcho.ImageTransparency=1-(0.52*_st.logoFade*_alpha)
+_ui.logoFallback.TextTransparency=1-((1-_st.logoFade)*_alpha)
+else
+_ui.logoImg.ImageTransparency=1
+_ui.logoEcho.ImageTransparency=1
+_ui.logoFallback.TextTransparency=1-_alpha
+end
 
 _ui.titleLbl.TextTransparency=1-_alpha
 _ui.statusLbl.TextTransparency=1-(0.90*_alpha)
 _ui.verLbl.TextTransparency=1-(0.72*_alpha)
-_ui.pctLbl.TextTransparency=1-(0.86*_alpha)
+_ui.pctLbl.TextTransparency=1-(0.90*_alpha)
 
 _ui.barTrack.BackgroundTransparency=1-(0.92*_alpha)
 _ui.barFill.BackgroundTransparency=1-_alpha
@@ -16147,26 +16208,25 @@ _ui.statusLbl.Text="Loading KurooUI..."
 end
 end
 
--- Animate Bottom Audio Spectrum Visualizer (reacts live to Liminal Space loudness + multi-wave harmonics!)
+-- Animate Bottom Persona 5 Crimson Audio Spectrum Visualizer (reacts live to Japanese Koto/Taiko loudness!)
 local _loudBoost=0
 if _st.sound and _st.sound.Parent then
 local _okL,_ld=pcall(function()return _st.sound.PlaybackLoudness end)
 if _okL and type(_ld)=="number"and _ld>0 then
-_loudBoost=math.clamp(_ld/320,0,1.2)
+_loudBoost=math.clamp(_ld/300,0,1.25)
 end
 end
 
 for idx=1,_barCount do
 local sb=_specBars[idx]
 local _x=sb.t
--- Multi-peak travelling audio spectrum silhouette (matches the undulating clusters in the reference image!)
-local _w1=0.5+0.5*math.sin(_x*11.5-_elapsed*2.4+sb.phase*0.25)
-local _w2=0.5+0.5*math.sin(_x*24.0+_elapsed*3.7)
-local _w3=0.5+0.5*math.cos(_x*6.2-_elapsed*1.4)
+local _w1=0.5+0.5*math.sin(_x*11.5-_elapsed*2.6+sb.phase*0.25)
+local _w2=0.5+0.5*math.sin(_x*24.0+_elapsed*3.9)
+local _w3=0.5+0.5*math.cos(_x*6.2-_elapsed*1.5)
 local _cluster=(_w1*0.52+_w2*0.26+_w3*0.22)*sb.peak
-local _amp=_cluster*(0.78+_loudBoost*0.55)
-local _targetH=math.clamp(4+_amp*38,3,44)
-sb.curH=sb.curH+(_targetH-sb.curH)*math.min(1,_dt*14)
+local _amp=_cluster*(0.76+_loudBoost*0.62)
+local _targetH=math.clamp(4+_amp*39,3,44)
+sb.curH=sb.curH+(_targetH-sb.curH)*math.min(1,_dt*15)
 sb.frame.Size=UDim2.new(0,3,0,math.floor(sb.curH+0.5))
 sb.frame.BackgroundTransparency=1-((0.72+0.26*_cluster)*_alpha)
 end
@@ -17003,7 +17063,8 @@ CreateWindow=nil,
 
 DefaultBackground="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/backgrounds/KurooBijiluGwPelintir.jpg",
 DefaultOpenIcon="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/icons/BijiLuGwPelintir-Photoroom.png",
-DefaultLoadingSound="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/sounds/kuroo_liminal_loading.mp3",
+DefaultLoadingSound="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/sounds/kuroo_japanese_loading.mp3",
+DefaultLoadingLogo="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/icons/Kuroo_K_Logo.png",
 DefaultLoadingBackground="https://raw.githubusercontent.com/KurooNeko874/KurooUI_WindVersion/main/assets/backgrounds/Godzilla_Loading_BG.jpg",
 
 CurrentInput=nil,

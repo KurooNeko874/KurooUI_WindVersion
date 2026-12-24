@@ -1,6 +1,6 @@
 # KurooUI — WindVersion (Persona 5 Edition)
 
-[![Version](https://img.shields.io/badge/version-1.3.3-E60012?style=for-the-badge)](docs/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.3.4-E60012?style=for-the-badge)](docs/CHANGELOG.md)
 [![Theme](https://img.shields.io/badge/themes-Persona%205%20%7C%20Death%20Note-09090B?style=for-the-badge&labelColor=E60012)](#fitur-unggulan)
 [![License](https://img.shields.io/badge/license-MIT-FFFFFF?style=for-the-badge&labelColor=09090B)](LICENSE)
 
@@ -10,7 +10,7 @@ Roblox UI Library berbasis **WindUI v1.6.65** dengan 2 tema signature bawaan (**
 
 ## Fitur Unggulan
 
-- **Compact Rayfield-Style Loading Card + Live Audio Spectrum (Smart Auto-Load ≤10s)** — Saat UI dimuat, tampil kartu persegi panjang melayang hitam pekat (`440×226`) dengan logo geometris biru–ungu–magenta, teks **`KUROO`**, progress line, visualizer spektrum audio live di bagian bawah kartu, serta audio ambient **Liminal Space** (`assets/sounds/kuroo_liminal_loading.mp3`). Selesai otomatis begitu seluruh UI & aset termuat (mentok maksimal **10 detik**).
+- **Compact Persona 5 Red Loading Card + Japanese Audio (Smart Auto-Load ≤10s)** — Saat UI dimuat, tampil kartu persegi panjang melayang hitam–merah Persona 5 (`440×228`) dengan logo kaligrafi **`K`** (`assets/icons/Kuroo_K_Logo.png`), teks **`KUROO`**, progress line merah, visualizer spektrum audio merah live di tepi bawah kartu, serta audio bernuansa **Jepang** (`assets/sounds/kuroo_japanese_loading.mp3` — Koto, Taiko, Shakuhachi, Fūrin). Selesai otomatis begitu seluruh UI & aset termuat (mentok maksimal **10 detik**).
 - **2 Tema Signature Bawaan**:
   - **`Persona5` (Default)** — Latar hitam pekat (`#09090B`), outer border & aksen merah `#E60012`, teks putih tajam, lengkap dengan wallpaper & floating icon Persona 5.
   - **`DeathNote` (L Edition)** — Latar gothic obsidian-slate (`#080A0F`), border silver-slate (`#94A3B8`), aksen steel blue L (`#4F7CAC`), teks putih tajam (`#F8FAFC`), otomatis memuat wallpaper `L_BG.jpg` & floating icon `L_Icon.png`.
@@ -144,10 +144,12 @@ KurooUI_WindVersion/
 │   │   ├── KurooBijiluGwPelintir.jpg          # Default wallpaper Persona 5 x Kuroo
 │   │   └── L_BG.jpg                           # Default wallpaper Death Note (L Edition)
 │   ├── icons/
+│   │   ├── Kuroo_K_Logo.png                   # Default logo kaligrafi K untuk loading card
 │   │   ├── BijiLuGwPelintir-Photoroom.png     # Default circular floating icon (Persona 5)
 │   │   └── L_Icon.png                         # Default circular floating icon (Death Note)
 │   ├── sounds/
-│   │   ├── kuroo_liminal_loading.mp3          # Audio loading default Liminal Space
+│   │   ├── kuroo_japanese_loading.mp3         # Audio loading default bernuansa Jepang (12 detik)
+│   │   ├── kuroo_liminal_loading.mp3          # Audio alternatif Liminal Space (30 detik)
 │   │   └── godzilla_minus_one_32s.mp3         # Audio alternatif Godzilla -1.0 (32 detik)
 │   └── previews/                              # Screenshot UI
 ├── examples/
